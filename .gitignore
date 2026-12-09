@@ -1,0 +1,9 @@
+.env
+node_modules/
+coverage/
+.scannerwork/
+*.log
+!docs/evidencias/*.log
+.DS_Store
+Thumbs.db
+desktop.ini

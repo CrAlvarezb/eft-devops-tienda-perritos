@@ -1,0 +1,5 @@
+# Revisores obligatorios por área (los PR a main requieren aprobación)
+*                       @CrAlvarezb @cristianzintro
+/.github/               @CrAlvarezb
+/k8s/                   @CrAlvarezb @cristianzintro
+/services/              @CrAlvarezb @cristianzintro
