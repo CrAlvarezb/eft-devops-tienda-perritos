@@ -150,3 +150,16 @@ test("rate limiting: responde 429 al superar el límite por minuto", async () =>
     await app.close();
   }
 });
+
+test("hotfix: JSON malformado y cuerpo excesivo responden 4xx en JSON sin detalles internos", async () => {
+  const app = serve({ query: async () => [[]] });
+  try {
+    let r = await fetch(app.base + "/api/productos", { method: "POST", headers: { "content-type": "application/json" }, body: "{malo" });
+    assert.equal(r.status, 400);
+    assert.match(r.headers.get("content-type"), /application\/json/);
+    assert.deepEqual(await r.json(), { message: "JSON inválido en el cuerpo de la solicitud." });
+    r = await fetch(app.base + "/api/productos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: "x".repeat(20000) }) });
+    assert.equal(r.status, 413);
+    assert.doesNotMatch(await r.text(), /at |<html/i);
+  } finally { await app.close(); }
+});

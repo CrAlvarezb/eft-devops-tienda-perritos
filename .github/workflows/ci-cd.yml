@@ -320,7 +320,7 @@ jobs:
   desplegar-staging:
     name: CD - Desplegar en staging (EKS)
     needs: publicar
-    if: github.ref == 'refs/heads/main' && !failure() && !cancelled()
+    if: github.ref == 'refs/heads/main' && needs.publicar.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: staging

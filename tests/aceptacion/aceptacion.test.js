@@ -80,6 +80,12 @@ test("la alerta de stock bajo responde con el umbral pedido", async () => {
   assert.ok(r.json.productos.every((p) => p.stock <= 10));
 });
 
+test("un JSON malformado recibe 400 en formato JSON (hotfix)", async () => {
+  const r = await request("POST", "/api/productos", "{malo");
+  assert.equal(r.status, 400);
+  assert.equal(r.json && r.json.message, "JSON inválido en el cuerpo de la solicitud.");
+});
+
 test("la política de Istio impide descontar stock desde fuera de la malla", async () => {
   const r = await request("POST", "/api/productos/1/descontar", { cantidad: 1 });
   assert.equal(r.status, 403, "AuthorizationPolicy debería bloquear (RBAC: access denied)");

@@ -45,9 +45,23 @@ function endpointSalud(app, ruta, { pool, servicio, version }) {
   });
 }
 
+// Manejador final de errores: JSON malformado o cuerpo demasiado grande -> 4xx en JSON (sin HTML ni stack trace)
+function manejarErrores(app) {
+  app.use((error, req, res, _next) => {
+    const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500 ? error.status : 500;
+    const message = {
+      "entity.parse.failed": "JSON inválido en el cuerpo de la solicitud.",
+      "entity.too.large": "El cuerpo de la solicitud es demasiado grande.",
+    }[error.type] || (status === 500 ? "Error interno del servidor." : "Solicitud inválida.");
+    if (status === 500) logger.error("Error no controlado", { error: error.message, route: req.path });
+    else logger.warn("Solicitud rechazada", { status, type: error.type, route: req.path });
+    res.status(status).json({ message });
+  });
+}
+
 function fail(res, error, message) {
   logger.error(message, { error: error.message });
   return res.status(500).json({ message });
 }
 
-module.exports = { instrumentar, endpointSalud, fail, limitador };
+module.exports = { instrumentar, endpointSalud, fail, limitador, manejarErrores };
