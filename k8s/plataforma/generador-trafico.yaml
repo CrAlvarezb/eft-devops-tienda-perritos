@@ -1,0 +1,48 @@
+# Genera tráfico continuo hacia producción (navegación + pedidos) para poblar Kiali, Grafana y CloudWatch.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trafico
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: generador-trafico
+  namespace: trafico
+  labels: { app: generador-trafico }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: generador-trafico } }
+  template:
+    metadata:
+      labels: { app: generador-trafico }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 100, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: curl
+          image: curlimages/curl:8.17.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              GW=http://istio-ingressgateway.istio-system.svc.cluster.local
+              i=0
+              while true; do
+                curl -s -o /dev/null $GW/
+                curl -s -o /dev/null $GW/api/productos
+                curl -s -o /dev/null "$GW/api/productos?q=alimento"
+                curl -s -o /dev/null $GW/api/pedidos
+                i=$((i+1))
+                if [ $((i % 10)) -eq 0 ]; then
+                  curl -s -o /dev/null -X POST -H 'content-type: application/json' \
+                    -d '{"producto_id":3,"cantidad":1,"cliente":"generador"}' $GW/api/pedidos
+                  curl -s -o /dev/null -X PUT -H 'content-type: application/json' \
+                    -d '{"nombre":"Snacks Dentales","descripcion":"Ayuda a la limpieza dental","precio":5990,"stock":30}' $GW/api/productos/3
+                fi
+                curl -s -o /dev/null $GW/api/productos/999999
+                sleep 1
+              done
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 64Mi }
