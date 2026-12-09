@@ -5,6 +5,7 @@ const { logger, requestLogger } = require("./logger");
 
 const MAX_PRECIO = 99999999.99;
 const MAX_STOCK = 2147483647;
+const UMBRAL_STOCK_BAJO = Number(process.env.UMBRAL_STOCK_BAJO || 10);
 
 function validProduct(body) {
   if (!body || typeof body.nombre !== "string" || !body.nombre.trim()) return false;
@@ -44,6 +45,11 @@ function createApp(pool, { register = new client.Registry(), version = "dev" } =
     help: "Unidades descontadas del stock por pedidos",
     registers: [register],
   });
+  const productosStockBajo = new client.Gauge({
+    name: "tienda_productos_stock_bajo",
+    help: "Cantidad de productos con stock bajo en la última consulta",
+    registers: [register],
+  });
   app.use(requestLogger(httpDuration));
 
   function fail(res, error, message) {
@@ -75,6 +81,22 @@ function createApp(pool, { register = new client.Registry(), version = "dev" } =
       res.json(rows);
     } catch (error) {
       fail(res, error, "No se pudieron obtener los productos.");
+    }
+  });
+
+  // Alerta de stock bajo: productos con stock menor o igual al umbral (por defecto 10)
+  app.get("/api/productos/stock-bajo", async (req, res) => {
+    const umbral = req.query.umbral === undefined ? UMBRAL_STOCK_BAJO : Number(req.query.umbral);
+    if (!Number.isInteger(umbral) || umbral < 0 || umbral > 1000) {
+      return res.status(400).json({ message: "Umbral inválido (entero de 0 a 1000)." });
+    }
+    try {
+      const [rows] = await pool.query(`SELECT ${COLUMNS} FROM productos WHERE stock <= ? ORDER BY stock ASC, id ASC`, [umbral]);
+      productosStockBajo.set(rows.length);
+      if (rows.length) logger.warn("Productos con stock bajo", { umbral, total: rows.length });
+      res.json({ umbral, total: rows.length, productos: rows });
+    } catch (error) {
+      fail(res, error, "No se pudo consultar el stock bajo.");
     }
   });
 

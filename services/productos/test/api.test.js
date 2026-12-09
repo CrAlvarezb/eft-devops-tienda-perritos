@@ -101,3 +101,37 @@ test("salud y métricas", async () => {
     assert.match(await m.text(), /http_request_duration_seconds/);
   } finally { await healthy.close(); await unhealthy.close(); }
 });
+
+test("alerta de stock bajo: umbral por defecto, umbral personalizado y validación", async () => {
+  const calls = [];
+  const app = serve({ async query(sql, params = []) {
+    calls.push({ sql, params });
+    return [[{ id: 2, nombre: "Light", descripcion: null, precio: 10, stock: 3 }]];
+  }});
+  try {
+    let r = await fetch(app.base + "/api/productos/stock-bajo");
+    assert.equal(r.status, 200);
+    const body = await r.json();
+    assert.equal(body.umbral, 10);
+    assert.equal(body.total, 1);
+    assert.match(calls[0].sql, /stock <= \?/);
+    assert.deepEqual(calls[0].params, [10]);
+    r = await fetch(app.base + "/api/productos/stock-bajo?umbral=5");
+    assert.equal((await r.json()).umbral, 5);
+    for (const u of ["-1", "abc", "1001", "2.5"]) {
+      assert.equal((await fetch(app.base + "/api/productos/stock-bajo?umbral=" + u)).status, 400, u);
+    }
+    const m = await (await fetch(app.base + "/metrics")).text();
+    assert.match(m, /tienda_productos_stock_bajo 1/);
+  } finally { await app.close(); }
+});
+
+test("stock bajo sin resultados y con error de base de datos", async () => {
+  const vacio = serve({ query: async () => [[]] });
+  const roto = serve({ query: async () => { throw new Error("DB caída"); } });
+  try {
+    const r = await fetch(vacio.base + "/api/productos/stock-bajo?umbral=0");
+    assert.equal((await r.json()).total, 0);
+    assert.equal((await fetch(roto.base + "/api/productos/stock-bajo")).status, 500);
+  } finally { await vacio.close(); await roto.close(); }
+});
