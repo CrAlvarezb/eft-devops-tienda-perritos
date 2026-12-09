@@ -121,9 +121,21 @@ spec:
   action: ALLOW
   rules:
     - from: [{ source: { principals: ["cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"] } }]
-      to: [{ operation: { paths: ["/api/productos", "/api/productos/*"], notPaths: ["/api/productos/*/descontar"] } }]
+      to: [{ operation: { paths: ["/api/productos", "/api/productos/*"], notPaths: ["*/descontar"] } }]
     - from: [{ source: { principals: ["*/sa/pedidos"] } }]
       to: [{ operation: { methods: ["GET", "POST"], paths: ["/api/productos/*"] } }]
+---
+# Defensa en profundidad: DENY explícito (se evalúa antes que ALLOW) para descontar stock desde el ingress
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: productos-denegar-descontar-publico
+spec:
+  selector: { matchLabels: { app: productos } }
+  action: DENY
+  rules:
+    - from: [{ source: { principals: ["cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"] } }]
+      to: [{ operation: { ports: ["3001"], paths: ["*/descontar"] } }]
 ---
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy

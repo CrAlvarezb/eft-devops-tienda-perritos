@@ -438,7 +438,7 @@
   {
    "type": "log",
    "x": 0,
-   "y": 20,
+   "y": 32,
    "width": 24,
    "height": 7,
    "properties": {
@@ -451,7 +451,7 @@
   {
    "type": "log",
    "x": 0,
-   "y": 27,
+   "y": 39,
    "width": 12,
    "height": 6,
    "properties": {
@@ -464,12 +464,272 @@
   {
    "type": "alarm",
    "x": 12,
-   "y": 27,
+   "y": 39,
    "width": 12,
    "height": 6,
    "properties": {
     "title": "Alarmas",
     "alarms": []
+   }
+  },
+  {
+   "type": "metric",
+   "x": 0,
+   "y": 20,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Disponibilidad de producción (sonda sintética, %)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      {
+       "expression": "100*m0",
+       "label": "frontend",
+       "id": "d0"
+      }
+     ],
+     [
+      {
+       "expression": "100*m1",
+       "label": "productos",
+       "id": "d1"
+      }
+     ],
+     [
+      {
+       "expression": "100*m2",
+       "label": "pedidos",
+       "id": "d2"
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "Disponible",
+      "Servicio",
+      "frontend",
+      {
+       "id": "m0",
+       "visible": false
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "Disponible",
+      "Servicio",
+      "productos",
+      {
+       "id": "m1",
+       "visible": false
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "Disponible",
+      "Servicio",
+      "pedidos",
+      {
+       "id": "m2",
+       "visible": false
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Average",
+    "period": 300,
+    "yAxis": {
+     "left": {
+      "min": 0,
+      "max": 100
+     }
+    }
+   }
+  },
+  {
+   "type": "metric",
+   "x": 8,
+   "y": 20,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Latencia de la sonda por servicio (ms)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/Disponibilidad",
+      "LatenciaMs",
+      "Servicio",
+      "frontend",
+      {
+       "label": "frontend"
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "LatenciaMs",
+      "Servicio",
+      "productos",
+      {
+       "label": "productos"
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "LatenciaMs",
+      "Servicio",
+      "pedidos",
+      {
+       "label": "pedidos"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Average",
+    "period": 60
+   }
+  },
+  {
+   "type": "metric",
+   "x": 16,
+   "y": 20,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Disponibilidad últimas 24 h (%)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      {
+       "expression": "100*AVG([m0,m1,m2])",
+       "label": "servicios",
+       "id": "e1"
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "Disponible",
+      "Servicio",
+      "frontend",
+      {
+       "id": "m0",
+       "visible": false
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "Disponible",
+      "Servicio",
+      "productos",
+      {
+       "id": "m1",
+       "visible": false
+      }
+     ],
+     [
+      "TiendaPerritos/Disponibilidad",
+      "Disponible",
+      "Servicio",
+      "pedidos",
+      {
+       "id": "m2",
+       "visible": false
+      }
+     ]
+    ],
+    "view": "singleValue",
+    "stat": "Average",
+    "period": 86400
+   }
+  },
+  {
+   "type": "metric",
+   "x": 0,
+   "y": 26,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "CI: duración del pipeline (min)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/CICD",
+      "DuracionCIMinutos",
+      {
+       "label": "duración CI"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Average",
+    "period": 3600
+   }
+  },
+  {
+   "type": "metric",
+   "x": 8,
+   "y": 26,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "CI: cobertura de pruebas unitarias (%)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/CICD",
+      "CoberturaPruebas",
+      "Servicio",
+      "productos",
+      {
+       "label": "productos"
+      }
+     ],
+     [
+      "TiendaPerritos/CICD",
+      "CoberturaPruebas",
+      "Servicio",
+      "pedidos",
+      {
+       "label": "pedidos"
+      }
+     ]
+    ],
+    "view": "singleValue",
+    "stat": "Maximum",
+    "period": 86400
+   }
+  },
+  {
+   "type": "metric",
+   "x": 16,
+   "y": 26,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "CI: ejecuciones por resultado",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/CICD",
+      "EjecucionesCI",
+      "Resultado",
+      "exito",
+      {
+       "label": "exitosas"
+      }
+     ],
+     [
+      "TiendaPerritos/CICD",
+      "EjecucionesCI",
+      "Resultado",
+      "fallo",
+      {
+       "label": "fallidas"
+      }
+     ]
+    ],
+    "view": "bar",
+    "stat": "Sum",
+    "period": 86400
    }
   }
  ]

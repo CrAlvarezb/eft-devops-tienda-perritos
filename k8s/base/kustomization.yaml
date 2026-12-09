@@ -12,7 +12,5 @@ resources:
 configMapGenerator:
   - name: mysql-init
     files: [init.sql=../../db/init.sql]   # requiere --load-restrictor LoadRestrictionsNone
-images:
-  - { name: tienda-productos, newName: docker.io/cralvarezb/tienda-productos, newTag: latest }
-  - { name: tienda-pedidos, newName: docker.io/cralvarezb/tienda-pedidos, newTag: latest }
-  - { name: tienda-frontend, newName: docker.io/cralvarezb/tienda-frontend, newTag: latest }
+# Las imágenes (tienda-productos, tienda-pedidos, tienda-frontend) las fija el pipeline en cada overlay
+# con 'kustomize edit set image' usando el SHA del commit.
