@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tienda Perritos</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Tienda Perritos</h1>
+      <p>Alimentos y accesorios · microservicios en Kubernetes con Istio</p>
+    </div>
+    <div class="header-actions">
+      <span id="versiones" class="badge">versión: …</span>
+      <button id="btnTema" class="secondary" type="button">Modo oscuro</button>
+    </div>
+  </header>
+  <main>
+    <section aria-labelledby="tituloProductos">
+      <h2 id="tituloProductos">Productos</h2>
+      <div class="actions">
+        <button id="btnCargar" type="button">Recargar</button>
+        <input type="search" id="buscar" placeholder="Buscar por nombre o descripción…" aria-label="Buscar productos" />
+      </div>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Nombre</th><th>Descripción</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr>
+        </thead>
+        <tbody id="tbodyProductos"></tbody>
+      </table>
+    </section>
+
+    <section aria-labelledby="formTitle">
+      <h2 id="formTitle">Nuevo producto</h2>
+      <div class="form-grid">
+        <div><label for="nombre">Nombre</label><input type="text" id="nombre" maxlength="100" placeholder="Ej: Alimento Premium Cachorro" /></div>
+        <div><label for="descripcion">Descripción</label><input type="text" id="descripcion" maxlength="255" placeholder="Ej: Sabor pollo, razas pequeñas" /></div>
+        <div><label for="precio">Precio (CLP)</label><input type="number" id="precio" step="1" min="0" placeholder="19990" /></div>
+        <div><label for="stock">Stock</label><input type="number" id="stock" min="0" step="1" placeholder="10" /></div>
+      </div>
+      <div class="actions">
+        <button id="btnGuardar" type="button">Guardar</button>
+        <button id="btnCancelar" class="secondary" type="button">Cancelar</button>
+      </div>
+    </section>
+    <section aria-labelledby="tituloPedidos">
+      <h2 id="tituloPedidos">Pedidos</h2>
+      <div class="form-grid">
+        <div><label for="pedidoProducto">Producto</label><select id="pedidoProducto"></select></div>
+        <div><label for="pedidoCantidad">Cantidad</label><input type="number" id="pedidoCantidad" min="1" max="1000" step="1" value="1" /></div>
+        <div><label for="pedidoCliente">Cliente</label><input type="text" id="pedidoCliente" maxlength="100" placeholder="Nombre del cliente" /></div>
+      </div>
+      <div class="actions"><button id="btnPedido" type="button">Crear pedido</button></div>
+      <table>
+        <thead><tr><th>#</th><th>Producto</th><th>Cantidad</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Fecha</th></tr></thead>
+        <tbody id="tbodyPedidos"></tbody>
+      </table>
+    </section>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </main>
+  <script src="app.js"></script>
+  <script src="pedidos.js"></script>
+</body>
+</html>

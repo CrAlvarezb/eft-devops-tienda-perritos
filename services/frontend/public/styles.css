@@ -1,0 +1,27 @@
+:root { --bg-page:#f5f5f4; --bg-main:#fff; --bg-th:#e7e5e4; --bg-row:#fafaf9; --text:#1c1917; --border:#d6d3d1; --accent:#7c4a1e; --btn:#2563eb; }
+body.dark { --bg-page:#1c1917; --bg-main:#292524; --bg-th:#44403c; --bg-row:#1c1917; --text:#fafaf9; --border:#57534e; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, Arial, sans-serif; margin: 0; background: var(--bg-page); color: var(--text); }
+header { background: var(--accent); color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+header h1 { margin: 0; font-size: 1.6rem; }
+header p { margin: 4px 0 0; opacity: .85; }
+.header-actions { display: flex; gap: 10px; align-items: center; }
+.badge { background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px; font-size: .8rem; }
+main { max-width: 1050px; margin: 20px auto; background: var(--bg-main); padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+section + section { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
+h2 { margin-top: 0; }
+.actions { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+button { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; background: var(--btn); color: #fff; }
+button.secondary { background: #6b7280; }
+button.danger { background: #dc2626; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+th { background: var(--bg-th); }
+tr:nth-child(even) { background: var(--bg-row); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+label { display: block; font-weight: 600; margin-bottom: 4px; }
+input, select { width: 100%; padding: 7px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-main); color: var(--text); }
+#buscar { max-width: 320px; }
+.status { margin-top: 16px; min-height: 1.2em; }
+.status.ok { color: #16a34a; }
+.status.error { color: #dc2626; }

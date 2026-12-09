@@ -1,0 +1,78 @@
+# Entorno local completo (desarrollo): MySQL + 2 microservicios + frontend.
+# Uso:  cp .env.example .env  (cambiar contraseñas)  &&  docker compose up -d --build --wait
+name: tienda-perritos
+
+x-node-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+  networks: [tienda-net]
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en .env}
+      MYSQL_DATABASE: tienda_perritos
+      MYSQL_USER: tienda_app
+      MYSQL_PASSWORD: ${DB_APP_PASSWORD:?Define DB_APP_PASSWORD en .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    mem_limit: 1g
+    restart: unless-stopped
+    networks: [tienda-net]
+
+  productos:
+    <<: *hardening
+    build: { context: ./services/productos, target: runtime }
+    image: ${DOCKERHUB_USER:-local}/tienda-productos:${APP_VERSION:-local}
+    environment: &dbenv
+      DB_HOST: mysql
+      DB_USER: tienda_app
+      DB_PASSWORD: ${DB_APP_PASSWORD}
+      DB_NAME: tienda_perritos
+      APP_VERSION: ${APP_VERSION:-local}
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+    depends_on: { mysql: { condition: service_healthy } }
+    mem_limit: 256m
+    cpus: 0.5
+
+  pedidos:
+    <<: *hardening
+    build: { context: ./services/pedidos, target: runtime }
+    image: ${DOCKERHUB_USER:-local}/tienda-pedidos:${APP_VERSION:-local}
+    environment:
+      <<: *dbenv
+      PRODUCTOS_URL: http://productos:3001
+    depends_on:
+      mysql: { condition: service_healthy }
+      productos: { condition: service_healthy }
+    mem_limit: 256m
+    cpus: 0.5
+
+  frontend:
+    <<: *hardening
+    build: ./services/frontend
+    image: ${DOCKERHUB_USER:-local}/tienda-frontend:${APP_VERSION:-local}
+    tmpfs: ["/tmp", "/etc/nginx/conf.d:uid=101,gid=101,mode=0755"]
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      productos: { condition: service_healthy }
+      pedidos: { condition: service_healthy }
+    mem_limit: 128m
+    cpus: 0.25
+
+volumes:
+  mysql_data:
+
+networks:
+  tienda-net:
