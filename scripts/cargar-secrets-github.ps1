@@ -24,17 +24,27 @@ foreach ($par in @(
         Write-Warning "No se encontró $($par[1]) en ~/.aws/credentials"
     }
 }
-if ($SoloAws) { Write-Host "Credenciales AWS actualizadas en GitHub."; exit 0 }
+if ($SoloAws) {
+    Write-Host "Credenciales AWS actualizadas en GitHub. Lanzando el pipeline en main..."
+    gh workflow run CI-CD --ref main --repo $repo
+    exit 0
+}
 
-# --- Docker Hub ---
-$usuario = Read-Host "Usuario de Docker Hub (en minúsculas)"
-gh variable set DOCKERHUB_USERNAME --body $usuario.ToLower() --repo $repo
-(Leer-Secreto "Docker Hub Access Token (Account settings > Personal access tokens, permiso Read & Write)") | gh secret set DOCKERHUB_TOKEN --repo $repo
-
-# --- SonarCloud y Snyk ---
-(Leer-Secreto "SonarCloud token (My Account > Security > Generate token)") | gh secret set SONAR_TOKEN --repo $repo
-(Leer-Secreto "Snyk token (Account settings > Auth Token)") | gh secret set SNYK_TOKEN --repo $repo
+# --- Integraciones opcionales (Enter vacío = omitir) ---
+$usuario = Read-Host "Usuario de Docker Hub en minúsculas (Enter para omitir)"
+if ($usuario) {
+    gh variable set DOCKERHUB_USERNAME --body $usuario.ToLower() --repo $repo
+    $t = Leer-Secreto "Docker Hub Access Token (Account settings > Personal access tokens, Read & Write)"
+    if ($t) { $t | gh secret set DOCKERHUB_TOKEN --repo $repo }
+}
+$t = Leer-Secreto "Snyk token (app.snyk.io > Account settings > Auth Token) - Enter para omitir"
+if ($t) { $t | gh secret set SNYK_TOKEN --repo $repo }
+# SonarCloud ya analiza cada PR con su app de GitHub (análisis automático). Para analizar desde Actions
+# con cobertura: cargar el token y desactivar "Automatic Analysis" en SonarCloud > Administration > Analysis Method.
+$t = Leer-Secreto "SonarCloud token (opcional, Enter para omitir)"
+if ($t) { $t | gh secret set SONAR_TOKEN --repo $repo }
 
 gh secret list --repo $repo
 gh variable list --repo $repo
-Write-Host "Listo. Secrets cargados (los valores no se muestran)."
+Write-Host "Listo. Secrets cargados (los valores no se muestran). Lanzando el pipeline en main..."
+gh workflow run CI-CD --ref main --repo $repo
