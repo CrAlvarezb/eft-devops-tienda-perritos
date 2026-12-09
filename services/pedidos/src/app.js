@@ -2,7 +2,7 @@
 const express = require("express");
 const client = require("prom-client");
 const { logger } = require("./logger");
-const { instrumentar, endpointSalud, fail } = require("./plataforma");
+const { instrumentar, endpointSalud, fail, manejarErrores } = require("./plataforma");
 
 const COLUMNS = "id, producto_id, producto_nombre, cantidad, cliente, total, estado, creado_en";
 
@@ -130,6 +130,7 @@ function createApp(pool, productos, { register = new client.Registry(), version 
   });
 
   app.use((_req, res) => res.status(404).json({ message: "Ruta no encontrada." }));
+  manejarErrores(app);
   return app;
 }
 
