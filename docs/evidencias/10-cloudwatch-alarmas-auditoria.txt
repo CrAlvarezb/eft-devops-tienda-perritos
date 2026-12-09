@@ -1,0 +1,24 @@
+$ aws cloudwatch describe-alarms --alarm-name-prefix tienda-
+------------------------------------------------------------------------------------------------------------------
+|                                                 DescribeAlarms                                                 |
++---------------------------------+-----+---------------------------------+--------------------------------------+
+|  tienda-cicd-aceptacion-fallida |  OK |  TiendaPerritos/CICD            |  PruebasAceptacionFallidos           |
+|  tienda-prod-disponibilidad     |  OK |  TiendaPerritos/Disponibilidad  |  Disponible                          |
+|  tienda-prod-errores-aplicacion |  OK |  TiendaPerritos/Aplicacion      |  ErroresAplicacion                   |
+|  tienda-prod-pedidos-cpu-alta   |  OK |  ContainerInsights              |  pod_cpu_utilization_over_pod_limit  |
+|  tienda-prod-pedidos-reinicios  |  OK |  ContainerInsights              |  pod_number_of_container_restarts    |
+|  tienda-prod-productos-cpu-alta |  OK |  ContainerInsights              |  pod_cpu_utilization_over_pod_limit  |
+|  tienda-prod-productos-reinicios|  OK |  ContainerInsights              |  pod_number_of_container_restarts    |
++---------------------------------+-----+---------------------------------+--------------------------------------+
+$ aws logs describe-metric-filters --log-group-name /aws/containerinsights/eft-tienda/application
+tienda-prod-errores	{ ($.kubernetes.namespace_name = "tienda-prod") && ($.log = "*\"level\":\"error\"*") }
+
+$ aws eks describe-cluster --name eft-tienda --query cluster.logging
+{
+    "types": [
+        "api",
+        "audit",
+        "authenticator"
+    ],
+    "enabled": true
+}

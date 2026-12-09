@@ -1,0 +1,79 @@
+{
+    "UserId": "AROASOVIGUEZVNGF3QFAL:user3303849=Cristian___lvarez",
+    "Account": "168930222387",
+    "Arn": "arn:aws:sts::168930222387:assumed-role/voclabs/user3303849=Cristian___lvarez"
+}
+2026-12-09 18:28:13 [ℹ]  eksctl version 0.232.0
+2026-12-09 18:28:13 [ℹ]  using region us-east-1
+2026-12-09 18:28:13 [ℹ]  subnets for us-east-1a - public:192.168.0.0/19 private:192.168.64.0/19
+2026-12-09 18:28:13 [ℹ]  subnets for us-east-1b - public:192.168.32.0/19 private:192.168.96.0/19
+2026-12-09 18:28:13 [ℹ]  nodegroup "ng-tienda" will use "" [AmazonLinux2023/1.35]
+2026-12-09 18:28:13 [!]  Auto Mode will be enabled by default in an upcoming release of eksctl. This means managed node groups and managed networking add-ons will no longer be created by default. To maintain current behavior, explicitly set 'autoModeConfig.enabled: false' in your cluster configuration. Learn more: https://eksctl.io/usage/auto-mode/
+2026-12-09 18:28:13 [ℹ]  using Kubernetes version 1.35
+2026-12-09 18:28:13 [ℹ]  creating EKS cluster "eft-tienda" in "us-east-1" region with managed nodes
+2026-12-09 18:28:13 [ℹ]  1 nodegroup (ng-tienda) was included (based on the include/exclude rules)
+2026-12-09 18:28:13 [ℹ]  will create a CloudFormation stack for cluster itself and 1 managed nodegroup stack(s)
+2026-12-09 18:28:13 [ℹ]  if you encounter any issues, check CloudFormation console or try 'eksctl utils describe-stacks --region=us-east-1 --cluster=eft-tienda'
+2026-12-09 18:28:13 [ℹ]  Kubernetes API endpoint access will use default of {publicAccess=true, privateAccess=false} for cluster "eft-tienda" in "us-east-1"
+2026-12-09 18:28:13 [ℹ]  configuring CloudWatch logging for cluster "eft-tienda" in "us-east-1" (enabled types: api, audit, authenticator & disabled types: controllerManager, scheduler)
+2026-12-09 18:28:13 [ℹ]  
+2 sequential tasks: { create cluster control plane "eft-tienda", 
+    2 sequential sub-tasks: { 
+        3 sequential sub-tasks: { 
+            1 task: { create addons },
+            wait for control plane to become ready,
+            update CloudWatch log retention,
+        },
+        create managed nodegroup "ng-tienda",
+    } 
+}
+2026-12-09 18:28:13 [ℹ]  building cluster stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:28:14 [ℹ]  deploying stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:28:44 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:29:14 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:30:15 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:31:15 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:32:16 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:33:16 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:34:17 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:35:17 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:36:18 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:37:18 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:38:19 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:39:19 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:40:20 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-cluster"
+2026-12-09 18:40:22 [!]  recommended policies were found for "vpc-cni" addon, but since OIDC is disabled on the cluster, eksctl cannot configure the requested permissions; the recommended way to provide IAM permissions for "vpc-cni" addon is via pod identity associations; after addon creation is completed, add all recommended policies to the config file, under `addon.PodIdentityAssociations`, and run `eksctl update addon`
+2026-12-09 18:40:22 [ℹ]  creating addon: vpc-cni
+2026-12-09 18:40:23 [ℹ]  successfully created addon: vpc-cni
+2026-12-09 18:40:23 [ℹ]  creating addon: coredns
+2026-12-09 18:40:24 [ℹ]  successfully created addon: coredns
+2026-12-09 18:40:24 [ℹ]  creating addon: kube-proxy
+2026-12-09 18:40:25 [ℹ]  successfully created addon: kube-proxy
+2026-12-09 18:42:27 [ℹ]  set log retention to 7 days for CloudWatch logging
+2026-12-09 18:42:28 [ℹ]  building managed nodegroup stack "eksctl-eft-tienda-nodegroup-ng-tienda"
+2026-12-09 18:42:29 [ℹ]  deploying stack "eksctl-eft-tienda-nodegroup-ng-tienda"
+2026-12-09 18:42:29 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-nodegroup-ng-tienda"
+2026-12-09 18:42:59 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-nodegroup-ng-tienda"
+2026-12-09 18:44:00 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-nodegroup-ng-tienda"
+2026-12-09 18:45:56 [ℹ]  waiting for CloudFormation stack "eksctl-eft-tienda-nodegroup-ng-tienda"
+2026-12-09 18:45:56 [ℹ]  waiting for the control plane to become ready
+2026-12-09 18:45:57 [✔]  saved kubeconfig as "C:\\Users\\crist\\.kube\\config"
+2026-12-09 18:45:57 [ℹ]  no tasks
+2026-12-09 18:45:57 [✔]  all EKS cluster resources for "eft-tienda" have been created
+2026-12-09 18:45:58 [ℹ]  nodegroup "ng-tienda" has 2 node(s)
+2026-12-09 18:45:58 [ℹ]  node "ip-192-168-28-78.ec2.internal" is ready
+2026-12-09 18:45:58 [ℹ]  node "ip-192-168-48-67.ec2.internal" is ready
+2026-12-09 18:45:58 [ℹ]  waiting for at least 2 node(s) to become ready in "ng-tienda"
+2026-12-09 18:45:58 [ℹ]  nodegroup "ng-tienda" has 2 node(s)
+2026-12-09 18:45:58 [ℹ]  node "ip-192-168-28-78.ec2.internal" is ready
+2026-12-09 18:45:58 [ℹ]  node "ip-192-168-48-67.ec2.internal" is ready
+2026-12-09 18:45:58 [✔]  created 1 managed nodegroup(s) in cluster "eft-tienda"
+2026-12-09 18:45:59 [ℹ]  creating addon: metrics-server
+2026-12-09 18:45:59 [ℹ]  successfully created addon: metrics-server
+2026-12-09 18:46:01 [ℹ]  kubectl command should work with "C:\\Users\\crist\\.kube\\config", try 'kubectl get nodes'
+2026-12-09 18:46:01 [✔]  EKS cluster "eft-tienda" in "us-east-1" region is ready
+Added new context arn:aws:eks:us-east-1:168930222387:cluster/eft-tienda to C:\Users\crist\.kube\config
+NAME                            STATUS   ROLES    AGE     VERSION                INTERNAL-IP     EXTERNAL-IP     OS-IMAGE                        KERNEL-VERSION                     CONTAINER-RUNTIME
+ip-192-168-28-78.ec2.internal   Ready    <none>   2m27s   v1.35.11-eks-8ea3626   192.168.28.78   52.90.134.27    Amazon Linux 2023.12.20261204   6.12.116-143.222.amzn2023.x86_64   containerd://2.3.7+unknown
+ip-192-168-48-67.ec2.internal   Ready    <none>   2m26s   v1.35.11-eks-8ea3626   192.168.48.67   100.24.39.234   Amazon Linux 2023.12.20261204   6.12.116-143.222.amzn2023.x86_64   containerd://2.3.7+unknown
+exit=0

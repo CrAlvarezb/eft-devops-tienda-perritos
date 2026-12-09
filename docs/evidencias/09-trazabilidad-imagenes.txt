@@ -1,0 +1,21 @@
+$ kubectl -n tienda-prod rollout history deploy/productos
+deployment.apps/productos 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+3         despliegue verificado con scripts/ci/desplegar.sh commit 5470e055f4f99a0f6f0d5a98037e84c1610e3071
+
+$ kubectl -n tienda-prod get deploy productos -o jsonpath="{.spec.template.spec.containers[0].image}"
+168930222387.dkr.ecr.us-east-1.amazonaws.com/tienda-productos:5470e055f4f99a0f6f0d5a98037e84c1610e3071
+
+$ aws ecr describe-images --repository-name tienda-productos
+------------------------------------------------------------------------------------------
+|                                     DescribeImages                                     |
++-------------------------------------------+------------------------------------+-------+
+|  None                                     |  2026-12-09T19:52:09.819000-03:00  |  None |
+|  None                                     |  2026-12-09T19:52:09.821000-03:00  |  None |
+|  5470e055f4f99a0f6f0d5a98037e84c1610e3071 |  2026-12-09T19:52:10.300000-03:00  |  None |
++-------------------------------------------+------------------------------------+-------+
+$ aws ecr describe-image-scan-findings --repository-name tienda-productos --image-id imageTag=develop
+
+aws: [ERROR]: An error occurred (ScanNotFoundException) when calling the DescribeImageScanFindings operation: Image scan does not exist for the image with '{imageDigest:'null', imageTag:'develop'}' in the repository with name 'tienda-productos' in the registry with id '168930222387'
