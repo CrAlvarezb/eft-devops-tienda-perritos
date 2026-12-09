@@ -6,7 +6,7 @@ END=$(date +%s); START=$((END - $2*60))
 QID=$(aws logs start-query --log-group-name "$1" --start-time $START --end-time $END --query-string "$3" --query queryId --output text)
 for i in $(seq 1 30); do
   ST=$(aws logs get-query-results --query-id "$QID" --query status --output text)
-  [ "$ST" = "Complete" ] && break; sleep 2
+  [[ "$ST" = "Complete" ]] && break; sleep 2
 done
 aws logs get-query-results --query-id "$QID" --output json | python -I -c '
 import json,sys

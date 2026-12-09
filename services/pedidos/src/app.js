@@ -17,6 +17,12 @@ function validPedido(body) {
   return typeof body.cliente === "string" && body.cliente.trim().length > 0 && body.cliente.trim().length <= 100;
 }
 
+// Sanitiza el identificador antes de usarlo en una ruta HTTP (evita path/API traversal)
+function segmentoId(id) {
+  if (!validId(id)) throw new TypeError("ID de producto inválido");
+  return encodeURIComponent(String(id));
+}
+
 // Cliente HTTP hacia el microservicio de productos (comunicación servicio a servicio vía Istio).
 function productosClient(baseUrl, timeoutMs = 3000) {
   async function call(path, options = {}) {
@@ -25,8 +31,8 @@ function productosClient(baseUrl, timeoutMs = 3000) {
     return { status: response.status, body };
   }
   return {
-    obtener: (id) => call(`/api/productos/${id}`),
-    descontar: (id, cantidad) => call(`/api/productos/${id}/descontar`, {
+    obtener: async (id) => call(`/api/productos/${segmentoId(id)}`),
+    descontar: async (id, cantidad) => call(`/api/productos/${segmentoId(id)}/descontar`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ cantidad }),

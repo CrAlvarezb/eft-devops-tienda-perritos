@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-Verifica que no queden recursos del proyecto (clúster eft-tienda) que generen costo
+# Verifica que no queden recursos del proyecto (clúster eft-tienda) que generen costo
 source "$(dirname "$0")/env.sh"
-v(){ [ -z "$1" ] && echo "   (ninguno) ✔" || echo "   $1"; }
+v(){ [[ -z "$1" ]] && echo "   (ninguno) ✔" || echo "   $1"; }
 echo "== Clústeres EKS ==";                         v "$(aws eks list-clusters --query clusters --output text)"
 echo "== Instancias EC2 del clúster (no terminadas) =="; v "$(aws ec2 describe-instances --filters Name=tag:eks:cluster-name,Values=$CLUSTER Name=instance-state-name,Values=pending,running,stopping,stopped --query 'Reservations[].Instances[].InstanceId' --output text)"
 echo "== Volúmenes EBS del clúster ==";              v "$(aws ec2 describe-volumes --filters Name=tag:eks:cluster-name,Values=$CLUSTER --query 'Volumes[].VolumeId' --output text)"

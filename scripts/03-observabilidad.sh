@@ -10,8 +10,9 @@ kubectl apply -f k8s/observabilidad/grafana-lb.yaml
 true
 kubectl -n istio-system rollout status deploy/prometheus deploy/grafana deploy/kiali --timeout=300s 2>/dev/null || \
   for d in prometheus grafana kiali; do kubectl -n istio-system rollout status deploy/$d --timeout=300s; done
-echo "Kiali:   http://$(kubectl -n istio-system get svc kiali-lb -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/kiali"
-echo "Grafana: http://$(kubectl -n istio-system get svc grafana-lb -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/"
+ESQUEMA="${ESQUEMA:-http}"   # los ELB del Learner Lab no tienen certificado TLS
+echo "Kiali:   $ESQUEMA://$(kubectl -n istio-system get svc kiali-lb -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/kiali"
+echo "Grafana: $ESQUEMA://$(kubectl -n istio-system get svc grafana-lb -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')/"
 
 # Dashboard personalizado de Grafana (métricas de Istio + métricas de negocio de los microservicios)
 kubectl -n istio-system port-forward svc/grafana 3000:3000 >/dev/null 2>&1 &
