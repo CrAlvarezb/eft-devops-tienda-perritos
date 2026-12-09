@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 let editandoId = null;
 let productos = [];
 let temporizadorBusqueda = null;
+const UMBRAL_STOCK_BAJO = 10;
 
 function setStatus(mensaje, tipo = "ok") {
   $("status").textContent = mensaje;
@@ -45,6 +46,7 @@ async function cargarProductos() {
     if (!res.ok) throw new Error("HTTP " + res.status);
     productos = await res.json();
     renderProductos();
+    await cargarAlertaStock();
     document.dispatchEvent(new CustomEvent("productos-cargados", { detail: productos }));
   } catch (err) {
     console.error(err);
@@ -52,14 +54,29 @@ async function cargarProductos() {
   }
 }
 
+async function cargarAlertaStock() {
+  const alerta = $("alertaStock");
+  try {
+    const res = await fetch(`${API_PRODUCTOS}/stock-bajo?umbral=${UMBRAL_STOCK_BAJO}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    alerta.hidden = data.total === 0;
+    alerta.textContent = `⚠ ${data.total} producto(s) con stock bajo (≤ ${data.umbral}): ` +
+      data.productos.map((p) => `${p.nombre} (${p.stock})`).join(", ");
+  } catch (err) {
+    console.error(err);
+    alerta.hidden = true;
+  }
+}
+
 function renderProductos() {
   $("tbodyProductos").innerHTML = productos.map((p) => `
-    <tr>
+    <tr class="${p.stock <= UMBRAL_STOCK_BAJO ? "stock-bajo" : ""}">
       <td>${escapeHtml(p.id)}</td>
       <td>${escapeHtml(p.nombre)}</td>
       <td>${escapeHtml(p.descripcion)}</td>
       <td>${formatoCLP(p.precio)}</td>
-      <td>${escapeHtml(p.stock)}</td>
+      <td>${escapeHtml(p.stock)}${p.stock <= UMBRAL_STOCK_BAJO ? '<span class="etiqueta">stock bajo</span>' : ""}</td>
       <td>
         <button type="button" data-accion="editar" data-id="${escapeHtml(p.id)}">Editar</button>
         <button type="button" class="danger" data-accion="eliminar" data-id="${escapeHtml(p.id)}">Eliminar</button>

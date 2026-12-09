@@ -73,6 +73,13 @@ test("el catálogo de productos lista y busca", async () => {
   assert.ok(b.json.every((p) => /alimento/i.test(p.nombre + " " + (p.descripcion || ""))));
 });
 
+test("la alerta de stock bajo responde con el umbral pedido", async () => {
+  const r = await request("GET", "/api/productos/stock-bajo?umbral=10");
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.umbral, 10);
+  assert.ok(r.json.productos.every((p) => p.stock <= 10));
+});
+
 test("la política de Istio impide descontar stock desde fuera de la malla", async () => {
   const r = await request("POST", "/api/productos/1/descontar", { cantidad: 1 });
   assert.equal(r.status, 403, "AuthorizationPolicy debería bloquear (RBAC: access denied)");

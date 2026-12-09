@@ -1,10 +1,12 @@
 "use strict";
 const express = require("express");
 const client = require("prom-client");
-const { logger, requestLogger } = require("./logger");
+const { logger } = require("./logger");
+const { instrumentar, endpointSalud, fail } = require("./plataforma");
 
 const MAX_PRECIO = 99999999.99;
 const MAX_STOCK = 2147483647;
+const UMBRAL_STOCK_BAJO = Number(process.env.UMBRAL_STOCK_BAJO || 10);
 
 function validProduct(body) {
   if (!body || typeof body.nombre !== "string" || !body.nombre.trim()) return false;
@@ -31,40 +33,19 @@ function createApp(pool, { register = new client.Registry(), version = "dev" } =
   app.disable("x-powered-by");
   app.use(express.json({ limit: "16kb" }));
 
-  client.collectDefaultMetrics({ register });
-  const httpDuration = new client.Histogram({
-    name: "http_request_duration_seconds",
-    help: "Duración de las solicitudes HTTP",
-    labelNames: ["method", "route", "status"],
-    buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1, 2],
-    registers: [register],
-  });
+  instrumentar(app, register);
   const stockDescontado = new client.Counter({
     name: "tienda_stock_descontado_total",
     help: "Unidades descontadas del stock por pedidos",
     registers: [register],
   });
-  app.use(requestLogger(httpDuration));
-
-  function fail(res, error, message) {
-    logger.error(message, { error: error.message });
-    return res.status(500).json({ message });
-  }
-
-  app.get("/api/productos/health", async (_req, res) => {
-    try {
-      await pool.query("SELECT 1");
-      res.json({ status: "ok", service: "productos", version });
-    } catch (error) {
-      logger.error("Base de datos no disponible", { error: error.message });
-      res.status(503).json({ status: "unavailable", service: "productos", version });
-    }
+  const productosStockBajo = new client.Gauge({
+    name: "tienda_productos_stock_bajo",
+    help: "Cantidad de productos con stock bajo en la última consulta",
+    registers: [register],
   });
 
-  app.get("/metrics", async (_req, res) => {
-    res.set("Content-Type", register.contentType);
-    res.end(await register.metrics());
-  });
+  endpointSalud(app, "/api/productos/health", { pool, servicio: "productos", version });
 
   app.get("/api/productos", async (req, res) => {
     const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 100) : "";
@@ -75,6 +56,22 @@ function createApp(pool, { register = new client.Registry(), version = "dev" } =
       res.json(rows);
     } catch (error) {
       fail(res, error, "No se pudieron obtener los productos.");
+    }
+  });
+
+  // Alerta de stock bajo: productos con stock menor o igual al umbral (por defecto 10)
+  app.get("/api/productos/stock-bajo", async (req, res) => {
+    const umbral = req.query.umbral === undefined ? UMBRAL_STOCK_BAJO : Number(req.query.umbral);
+    if (!Number.isInteger(umbral) || umbral < 0 || umbral > 1000) {
+      return res.status(400).json({ message: "Umbral inválido (entero de 0 a 1000)." });
+    }
+    try {
+      const [rows] = await pool.query(`SELECT ${COLUMNS} FROM productos WHERE stock <= ? ORDER BY stock ASC, id ASC`, [umbral]);
+      productosStockBajo.set(rows.length);
+      if (rows.length) logger.warn("Productos con stock bajo", { umbral, total: rows.length });
+      res.json({ umbral, total: rows.length, productos: rows });
+    } catch (error) {
+      fail(res, error, "No se pudo consultar el stock bajo.");
     }
   });
 
