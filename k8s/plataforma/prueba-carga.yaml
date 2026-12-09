@@ -30,5 +30,5 @@ spec:
               done
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
           resources:
-            requests: { cpu: 50m, memory: 32Mi }
-            limits: { cpu: 300m, memory: 64Mi }
+            requests: { cpu: 50m, memory: 32Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 300m, memory: 64Mi, ephemeral-storage: 64Mi }

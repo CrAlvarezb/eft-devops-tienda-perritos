@@ -15,22 +15,40 @@ import sys
 import tempfile
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+RAIZ = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+ESQUEMAS = ("http://", "https://", "file:///")
+
+
+def url_segura(target):
+    """Solo URLs http(s) o file:// (evita inyectar opciones de línea de comandos en Chrome)."""
+    if not isinstance(target, str) or not target.startswith(ESQUEMAS) or any(c.isspace() for c in target):
+        raise ValueError("URL no permitida: " + repr(target))
+    return target
+
+
+def ruta_segura(path):
+    """Solo archivos dentro del repositorio (evita path traversal)."""
+    real = os.path.realpath(path)
+    if os.path.commonpath([real, RAIZ]) != RAIZ:
+        raise ValueError("Ruta fuera del repositorio: " + path)
+    return real
 
 
 def shot(target, out, w=1400, h=900, budget=8000):
+    target = url_segura(target)
     out = os.path.abspath(out)
     with tempfile.TemporaryDirectory() as prof:
         subprocess.run([
             CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
             f"--user-data-dir={prof}", f"--window-size={w},{h}",
             f"--virtual-time-budget={budget}", f"--force-device-scale-factor={os.environ.get('CAP_SCALE', '1')}",
-            f"--screenshot={out}", target,
+            f"--screenshot={out}", "--", target,
         ], check=True, capture_output=True, timeout=180)
     print("captura:", out)
 
 
 def term(out, title, path):
-    with open(path, encoding="utf-8", errors="replace") as f:
+    with open(ruta_segura(path), encoding="utf-8", errors="replace") as f:
         text = f.read().rstrip("\n")
     lines = text.split("\n")
     width = min(1900, max(900, 9 * max((len(l) for l in lines), default=80) + 80))
