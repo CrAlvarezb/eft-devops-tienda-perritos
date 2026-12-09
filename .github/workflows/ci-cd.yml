@@ -1,0 +1,370 @@
+# =============================================================================
+# Pipeline CI/CD - Tienda Perritos (EFT DOY0101)
+#  push a develop / pull request a main o develop  -> CI completo (calidad + seguridad + imágenes)
+#  push a main (merge de un PR aprobado)            -> CI + publicación Docker Hub + CD a EKS
+#     staging -> pruebas de aceptación -> aprobación manual (environment) -> producción
+# Cualquier problema crítico de calidad o seguridad corta el flujo (needs) y no hay despliegue.
+# =============================================================================
+name: CI-CD
+
+on:
+  push:
+    branches: [develop, main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "22"
+  REGISTRY_USER: ${{ vars.DOCKERHUB_USERNAME }}
+  AWS_REGION: us-east-1
+  CLUSTER_NAME: eft-tienda
+
+jobs:
+  # ---------------------------------------------------------------------------
+  convenciones:
+    name: Convenciones de ramas y PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar nombre de rama y título del PR
+        env:
+          HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "PR: $HEAD -> $BASE | $TITLE"
+          if [ "$BASE" = "main" ]; then
+            [[ "$HEAD" =~ ^(develop|release/.+|hotfix/[a-z0-9._-]+|dependabot/.+)$ ]] || { echo "::error::A main solo llegan develop, release/* o hotfix/*"; exit 1; }
+          else
+            [[ "$HEAD" =~ ^(feature/[a-z0-9._-]+|hotfix/[a-z0-9._-]+|main|dependabot/.+)$ ]] || { echo "::error::A develop llegan feature/<descripcion>, hotfix/<descripcion> o main (back-merge)"; exit 1; }
+          fi
+          [[ "$TITLE" =~ ^(feat|fix|hotfix|docs|ci|chore|refactor|test|perf|build|release)(\(.+\))?:\ .+ ]] || [[ "$HEAD" == dependabot/* ]] || { echo "::error::El título debe seguir Conventional Commits, ej: 'feat(pedidos): ...'"; exit 1; }
+          echo "Convenciones OK"
+
+  # ---------------------------------------------------------------------------
+  pruebas-unitarias:
+    name: Pruebas unitarias (${{ matrix.servicio }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        servicio: [productos, pedidos]
+    defaults:
+      run:
+        working-directory: services/${{ matrix.servicio }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: services/${{ matrix.servicio }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Pruebas unitarias con cobertura
+        run: npm run test:coverage
+      - name: Frontend - verificación de sintaxis
+        if: matrix.servicio == 'productos'
+        working-directory: services/frontend/public
+        run: for f in *.js; do node --check "$f"; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-${{ matrix.servicio }}
+          path: services/${{ matrix.servicio }}/coverage/lcov.info
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------
+  sonarcloud:
+    name: SonarCloud (calidad + Quality Gate)
+    needs: pruebas-unitarias
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cobertura-*
+          path: coverage-artifacts
+      - name: Ubicar reportes de cobertura
+        run: |
+          for s in productos pedidos; do
+            mkdir -p services/$s/coverage
+            cp coverage-artifacts/cobertura-$s/lcov.info services/$s/coverage/lcov.info
+            sed -i 's#^SF:#SF:services/'"$s"'/#' services/$s/coverage/lcov.info
+          done
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Análisis estático y espera del Quality Gate
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.scanner.skipNodeProvisioning=true
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
+
+  # ---------------------------------------------------------------------------
+  seguridad:
+    name: Seguridad (dependencias, secretos, IaC)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: npm audit (falla con vulnerabilidades HIGH o CRITICAL)
+        run: |
+          for s in productos pedidos; do
+            (cd services/$s && npm ci --no-audit --no-fund --ignore-scripts && npm audit --omit=dev --audit-level=high)
+          done
+      - name: Snyk - análisis de dependencias (umbral HIGH)
+        if: github.actor != 'dependabot[bot]'
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          test -n "$SNYK_TOKEN" || { echo "::error::Falta el secret SNYK_TOKEN"; exit 1; }
+          npx --yes snyk@latest test --all-projects --exclude=aceptacion --severity-threshold=high
+      - name: Gitleaks - escaneo de secretos en todo el historial
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Renderizar manifiestos Kubernetes para auditarlos
+        run: |
+          mkdir -p rendered
+          for env in staging production; do
+            kustomize build --load-restrictor LoadRestrictionsNone k8s/overlays/$env > rendered/$env.yaml
+          done
+      - name: Trivy - secretos y malas configuraciones (Dockerfiles + K8s)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret,misconfig
+          skip-dirs: k8s/observabilidad,k8s/base,k8s/overlays
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Revisión de dependencias del PR
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+
+  # ---------------------------------------------------------------------------
+  imagenes:
+    name: Docker build + pruebas en contenedor + Trivy (${{ matrix.servicio }})
+    needs: pruebas-unitarias
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        servicio: [productos, pedidos, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Construir etapa de pruebas
+        if: matrix.servicio != 'frontend'
+        uses: docker/build-push-action@v7
+        with:
+          context: services/${{ matrix.servicio }}
+          target: test
+          load: true
+          tags: tienda-${{ matrix.servicio }}:test
+          cache-from: type=gha,scope=${{ matrix.servicio }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.servicio }}
+      - name: Ejecutar pruebas unitarias DENTRO del contenedor
+        if: matrix.servicio != 'frontend'
+        run: docker run --rm tienda-${{ matrix.servicio }}:test
+      - name: Construir imagen de ejecución
+        uses: docker/build-push-action@v7
+        with:
+          context: services/${{ matrix.servicio }}
+          target: ${{ matrix.servicio == 'frontend' && '' || 'runtime' }}
+          load: true
+          tags: tienda-${{ matrix.servicio }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.servicio }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.servicio }}
+      - name: Prueba de humo de la imagen (frontend)
+        if: matrix.servicio == 'frontend'
+        run: |
+          docker run -d --name fe -p 8080:8080 tienda-frontend:${{ github.sha }}
+          for i in $(seq 1 15); do curl -fs http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fs http://127.0.0.1:8080/ | grep -q "Tienda Perritos"
+          docker rm -f fe
+      - name: Trivy - vulnerabilidades de la imagen (corta en HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: tienda-${{ matrix.servicio }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: SBOM (SPDX) de la imagen
+        uses: anchore/sbom-action@v0
+        with:
+          image: tienda-${{ matrix.servicio }}:${{ github.sha }}
+          artifact-name: sbom-${{ matrix.servicio }}.spdx.json
+          upload-release-assets: false
+
+  # ---------------------------------------------------------------------------
+  publicar:
+    name: Publicar en Docker Hub (${{ matrix.servicio }})
+    needs: [imagenes, sonarcloud, seguridad]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        servicio: [productos, pedidos, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: docker.io/${{ env.REGISTRY_USER }}/tienda-${{ matrix.servicio }}
+          tags: |
+            type=sha,format=long,prefix=
+            type=ref,event=branch
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+          labels: |
+            org.opencontainers.image.title=tienda-${{ matrix.servicio }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: services/${{ matrix.servicio }}
+          target: ${{ matrix.servicio == 'frontend' && '' || 'runtime' }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=${{ matrix.servicio }}
+
+  # ---------------------------------------------------------------------------
+  desplegar-staging:
+    name: CD - Desplegar en staging (EKS)
+    needs: publicar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ steps.deploy.outputs.url }}
+    outputs:
+      ingress: ${{ steps.deploy.outputs.ingress }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: deploy
+        name: Desplegar overlay staging
+        env:
+          AMBIENTE: staging
+          NAMESPACE: tienda-staging
+        run: bash scripts/ci/desplegar.sh
+      - name: Métrica de despliegue en CloudWatch
+        if: always()
+        run: bash scripts/ci/metrica.sh Despliegues staging ${{ job.status }}
+
+  # ---------------------------------------------------------------------------
+  pruebas-aceptacion:
+    name: Pruebas de aceptación (staging)
+    needs: desplegar-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Ejecutar pruebas end-to-end contra staging
+        working-directory: tests/aceptacion
+        env:
+          BASE_URL: http://${{ needs.desplegar-staging.outputs.ingress }}
+          HOST_HEADER: staging.tienda.local
+        run: npm test
+      - uses: aws-actions/configure-aws-credentials@v6
+        if: always()
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Métrica de pruebas de aceptación en CloudWatch
+        if: always()
+        run: bash scripts/ci/metrica.sh PruebasAceptacion staging ${{ job.status }}
+
+  # ---------------------------------------------------------------------------
+  desplegar-produccion:
+    name: CD - Desplegar en producción (requiere aprobación)
+    needs: pruebas-aceptacion
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: deploy
+        name: Desplegar overlay production
+        env:
+          AMBIENTE: production
+          NAMESPACE: tienda-prod
+        run: bash scripts/ci/desplegar.sh
+      - name: Pruebas de humo en producción
+        id: smoke
+        working-directory: tests/aceptacion
+        env:
+          BASE_URL: http://${{ steps.deploy.outputs.ingress }}
+          SMOKE: "1"
+        run: npm test
+      - name: Rollback automático si fallan las pruebas de humo
+        if: failure() && steps.deploy.outcome == 'success'
+        run: |
+          for d in productos pedidos frontend; do kubectl -n tienda-prod rollout undo deploy/$d; done
+          kubectl -n tienda-prod rollout status deploy --timeout=180s
+      - name: Etiquetar la versión liberada (trazabilidad commit -> imagen -> producción)
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" --target "${{ github.sha }}" --title "$TAG - producción" \
+            --notes "Desplegado en EKS (tienda-prod). Imágenes docker.io/${REGISTRY_USER}/tienda-*:${{ github.sha }}. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --generate-notes
+      - name: Métricas DORA en CloudWatch
+        if: always()
+        run: bash scripts/ci/metrica.sh Despliegues production ${{ job.status }}
