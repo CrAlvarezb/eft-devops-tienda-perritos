@@ -34,6 +34,25 @@ env:
 
 jobs:
   # ---------------------------------------------------------------------------
+  configuracion:
+    name: Integraciones configuradas
+    runs-on: ubuntu-latest
+    outputs:
+      aws: ${{ steps.flags.outputs.aws }}
+    steps:
+      - id: flags
+        run: |
+          echo "aws=$AWS_ACTIVO" >> "$GITHUB_OUTPUT"
+          {
+            echo "| Integración | Estado |"; echo "|---|---|"
+            echo "| SonarCloud desde Actions (SONAR_TOKEN) | $SONAR_ACTIVO |"
+            echo "| Snyk (SNYK_TOKEN) | $SNYK_ACTIVO |"
+            echo "| Docker Hub (DOCKERHUB_TOKEN) | $DOCKERHUB_ACTIVO |"
+            echo "| AWS Learner Lab: ECR + EKS + CloudWatch | $AWS_ACTIVO |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$AWS_ACTIVO" = true ] || echo "::warning::Sin credenciales AWS en GitHub: no se publica en ECR ni se despliega (ejecutar scripts/cargar-secrets-github.ps1)"
+
+  # ---------------------------------------------------------------------------
   convenciones:
     name: Convenciones de ramas y PR
     if: github.event_name == 'pull_request'
@@ -241,8 +260,8 @@ jobs:
   # ---------------------------------------------------------------------------
   publicar:
     name: Publicar imagen (${{ matrix.servicio }})
-    needs: [imagenes, sonarcloud, seguridad]
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !failure() && !cancelled()
+    needs: [configuracion, imagenes, sonarcloud, seguridad]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.configuracion.outputs.aws == 'true' && !failure() && !cancelled()
     runs-on: ubuntu-latest
     strategy:
       matrix:
