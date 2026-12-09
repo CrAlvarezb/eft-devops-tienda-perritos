@@ -54,12 +54,14 @@ done
 kubectl -n "$NAMESPACE" get pods -o wide
 kubectl -n "$NAMESPACE" get hpa
 
+# El ELB del Learner Lab no tiene certificado TLS (sin dominio/ACM): el esquema es configurable
+ESQUEMA="${ESQUEMA:-http}"
 INGRESS=$(kubectl -n istio-system get svc istio-ingressgateway -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
 echo "ingress=$INGRESS" >> "${GITHUB_OUTPUT:-/dev/null}"
-echo "url=http://$INGRESS/" >> "${GITHUB_OUTPUT:-/dev/null}"
+echo "url=$ESQUEMA://$INGRESS/" >> "${GITHUB_OUTPUT:-/dev/null}"
 {
   echo "### Despliegue $AMBIENTE"
   echo "- Namespace: \`$NAMESPACE\` · Commit: \`$SHA\`"
-  echo "- Ingress: http://$INGRESS/ $( [ "$AMBIENTE" = staging ] && echo '(cabecera Host: staging.tienda.local)')"
+  echo "- Ingress: $ESQUEMA://$INGRESS/ $( [[ "$AMBIENTE" = staging ]] && echo '(cabecera Host: staging.tienda.local)')"
   echo '```'; kubectl -n "$NAMESPACE" get deploy -o wide; echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"

@@ -1,5 +1,5 @@
 # Frontend estático servido por NGINX sin privilegios (usuario 101, puerto 8080)
-FROM nginxinc/nginx-unprivileged:1.28-alpine
+FROM nginxinc/nginx-unprivileged:1.28-alpine AS runtime
 
 ENV PRODUCTOS_URL=http://productos:3001 \
     PEDIDOS_URL=http://pedidos:3002 \

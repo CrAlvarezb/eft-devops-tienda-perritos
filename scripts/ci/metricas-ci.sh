@@ -6,12 +6,12 @@ INICIO=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run
 DUR=$(( ( $(date -u +%s) - $(date -u -d "$INICIO" +%s) ) ))
 DUR_MIN=$(awk "BEGIN{printf \"%.2f\", $DUR/60}")
 RAMA="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME:-local}}"
-RES=$([ "${RESULTADO_CI:-success}" = success ] && echo exito || echo fallo)
+RES=$([[ "${RESULTADO_CI:-success}" = success ]] && echo exito || echo fallo)
 
 declare -A COB
 for s in productos pedidos; do
   f="coverage-artifacts/cobertura-$s/lcov.info"
-  if [ -f "$f" ]; then
+  if [[ -f "$f" ]]; then
     COB[$s]=$(awk -F: '/^LF:/{t+=$2} /^LH:/{h+=$2} END{if(t>0) printf "%.2f", 100*h/t; else print 0}' "$f")
   fi
 done
