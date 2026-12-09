@@ -135,3 +135,18 @@ test("stock bajo sin resultados y con error de base de datos", async () => {
     assert.equal((await fetch(roto.base + "/api/productos/stock-bajo")).status, 500);
   } finally { await vacio.close(); await roto.close(); }
 });
+
+test("rate limiting: responde 429 al superar el límite por minuto", async () => {
+  const anterior = process.env.RATE_LIMIT_POR_MINUTO;
+  process.env.RATE_LIMIT_POR_MINUTO = "3";
+  const app = serve({ query: async () => [[]] });
+  try {
+    const codigos = [];
+    for (let i = 0; i < 4; i++) codigos.push((await fetch(app.base + "/api/productos")).status);
+    assert.deepEqual(codigos, [200, 200, 200, 429]);
+    assert.equal((await fetch(app.base + "/metrics")).status, 200, "las métricas no se limitan");
+  } finally {
+    if (anterior === undefined) delete process.env.RATE_LIMIT_POR_MINUTO; else process.env.RATE_LIMIT_POR_MINUTO = anterior;
+    await app.close();
+  }
+});

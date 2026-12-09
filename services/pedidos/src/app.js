@@ -1,7 +1,8 @@
 "use strict";
 const express = require("express");
 const client = require("prom-client");
-const { logger, requestLogger } = require("./logger");
+const { logger } = require("./logger");
+const { instrumentar, endpointSalud, fail } = require("./plataforma");
 
 const COLUMNS = "id, producto_id, producto_nombre, cantidad, cliente, total, estado, creado_en";
 
@@ -38,14 +39,7 @@ function createApp(pool, productos, { register = new client.Registry(), version 
   app.disable("x-powered-by");
   app.use(express.json({ limit: "16kb" }));
 
-  client.collectDefaultMetrics({ register });
-  const httpDuration = new client.Histogram({
-    name: "http_request_duration_seconds",
-    help: "Duración de las solicitudes HTTP",
-    labelNames: ["method", "route", "status"],
-    buckets: [0.01, 0.05, 0.1, 0.3, 0.5, 1, 2],
-    registers: [register],
-  });
+  instrumentar(app, register);
   const pedidosCreados = new client.Counter({
     name: "tienda_pedidos_creados_total",
     help: "Pedidos creados correctamente",
@@ -62,27 +56,8 @@ function createApp(pool, productos, { register = new client.Registry(), version 
     help: "Monto acumulado vendido (CLP)",
     registers: [register],
   });
-  app.use(requestLogger(httpDuration));
 
-  function fail(res, error, message) {
-    logger.error(message, { error: error.message });
-    return res.status(500).json({ message });
-  }
-
-  app.get("/api/pedidos/health", async (_req, res) => {
-    try {
-      await pool.query("SELECT 1");
-      res.json({ status: "ok", service: "pedidos", version });
-    } catch (error) {
-      logger.error("Base de datos no disponible", { error: error.message });
-      res.status(503).json({ status: "unavailable", service: "pedidos", version });
-    }
-  });
-
-  app.get("/metrics", async (_req, res) => {
-    res.set("Content-Type", register.contentType);
-    res.end(await register.metrics());
-  });
+  endpointSalud(app, "/api/pedidos/health", { pool, servicio: "pedidos", version });
 
   app.get("/api/pedidos", async (_req, res) => {
     try {
