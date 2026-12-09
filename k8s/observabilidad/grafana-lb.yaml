@@ -1,0 +1,15 @@
+# Expone Grafana (dashboards de Istio + dashboard "Tienda Perritos") mediante un ELB
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-lb
+  namespace: istio-system
+  labels: { app: grafana }
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: grafana
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000

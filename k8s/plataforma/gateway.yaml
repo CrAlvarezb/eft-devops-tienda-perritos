@@ -1,0 +1,23 @@
+# Gateway de entrada compartido (ELB público -> istio-ingressgateway).
+# Producción responde a cualquier host; staging solo al host "staging.tienda.local".
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: tienda-gateway
+  namespace: istio-system
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port: { number: 80, name: http, protocol: HTTP }
+      hosts: ["*"]
+---
+# Telemetría: muestreo de trazas y métricas estándar de Istio para toda la malla
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: mesh-default
+  namespace: istio-system
+spec:
+  accessLogging:
+    - providers: [{ name: envoy }]     # access logs de Envoy -> stdout -> CloudWatch (Fluent Bit)

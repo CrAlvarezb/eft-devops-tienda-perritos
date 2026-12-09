@@ -1,0 +1,30 @@
+# Overlay "staging": namespace tienda-staging
+# El pipeline fija la imagen exacta (tag = SHA del commit) con "kustomize edit set image" y anota la versión.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: tienda-staging
+resources:
+  - namespace.yaml
+  - ../../base
+labels:
+  - pairs: { ambiente: staging }
+    includeSelectors: false
+patches:
+  - target: { kind: VirtualService, name: tienda }
+    patch: |-
+      - op: replace
+        path: /spec/hosts
+        value: ["staging.tienda.local"]
+  - target: { kind: Deployment, name: "productos|pedidos|frontend" }
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target: { kind: HorizontalPodAutoscaler }
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2

@@ -1,0 +1,47 @@
+# EFT DOY0101 - Clúster EKS "producción simulada" para Tienda Perritos
+# Respeta los límites de AWS Academy Learner Lab:
+#  - NO crea roles IAM: usa el rol existente "LabRole" para el plano de control y los nodos.
+#  - NO crea proveedor OIDC (withOIDC: false): el Lab no permite IAM nuevos.
+#  - Región us-east-1, instancias t3.large (permitidas en el Lab).
+# Uso:  eksctl create cluster -f cluster/cluster.yaml
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: eft-tienda
+  region: us-east-1
+  version: "1.35"
+  tags:
+    proyecto: EFT-DOY0101
+    aplicacion: tienda-perritos
+    ambiente: produccion-simulada
+
+iam:
+  serviceRoleARN: arn:aws:iam::168930222387:role/LabRole
+  withOIDC: false
+
+availabilityZones: ["us-east-1a", "us-east-1b"]
+
+managedNodeGroups:
+  - name: ng-tienda
+    instanceType: t3.large      # 2 vCPU / 8 GiB: Istio + observabilidad + staging + producción
+    desiredCapacity: 2
+    minSize: 2
+    maxSize: 4
+    volumeSize: 30
+    amiFamily: AmazonLinux2023
+    labels: { rol: workers-tienda }
+    iam:
+      instanceRoleARN: arn:aws:iam::168930222387:role/LabRole
+
+addons:
+  - name: vpc-cni
+  - name: coredns
+  - name: kube-proxy
+  - name: metrics-server        # necesario para los HorizontalPodAutoscaler (escalabilidad)
+
+# Auditoría: logs del plano de control (incluye "audit") hacia CloudWatch Logs
+cloudWatch:
+  clusterLogging:
+    enableTypes: ["api", "audit", "authenticator"]
+    logRetentionInDays: 7

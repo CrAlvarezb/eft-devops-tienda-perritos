@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: pedidos
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pedidos
+  labels: { app: pedidos }
+spec:
+  selector: { app: pedidos }
+  ports:
+    - name: http
+      port: 3002
+      targetPort: 3002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pedidos
+  labels: { app: pedidos, version: v1 }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # despliegue sin caída
+  selector:
+    matchLabels: { app: pedidos }
+  template:
+    metadata:
+      labels: { app: pedidos, version: v1 }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3002"
+        prometheus.io/path: /metrics
+        sidecar.istio.io/proxyCPU: 20m
+        sidecar.istio.io/proxyMemory: 64Mi
+    spec:
+      serviceAccountName: pedidos
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: pedidos
+          image: tienda-pedidos
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3002
+              name: http
+          env:
+            - { name: PORT, value: "3002" }
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_NAME, value: tienda_perritos }
+            - { name: DB_USER, value: tienda_app }
+            - { name: DB_ALLOW_PUBLIC_KEY_RETRIEVAL, value: "true" }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: mysql-credentials, key: app-password } }
+            - name: APP_VERSION
+              valueFrom: { fieldRef: { fieldPath: "metadata.annotations['tienda.cl/version']" } }
+            - { name: PRODUCTOS_URL, value: "http://productos:3001" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 300m, memory: 256Mi }
+          startupProbe:
+            httpGet: { path: /api/pedidos/health, port: 3002 }
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /api/pedidos/health, port: 3002 }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 3002 }
+            periodSeconds: 20
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: pedidos
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: pedidos }
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pedidos
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: { app: pedidos }

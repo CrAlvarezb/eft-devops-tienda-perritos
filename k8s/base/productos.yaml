@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: productos
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: productos
+  labels: { app: productos }
+spec:
+  selector: { app: productos }
+  ports:
+    - name: http
+      port: 3001
+      targetPort: 3001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: productos
+  labels: { app: productos, version: v1 }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }   # despliegue sin caída
+  selector:
+    matchLabels: { app: productos }
+  template:
+    metadata:
+      labels: { app: productos, version: v1 }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3001"
+        prometheus.io/path: /metrics
+        sidecar.istio.io/proxyCPU: 20m
+        sidecar.istio.io/proxyMemory: 64Mi
+    spec:
+      serviceAccountName: productos
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: productos
+          image: tienda-productos
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3001
+              name: http
+          env:
+            - { name: PORT, value: "3001" }
+            - { name: DB_HOST, value: mysql }
+            - { name: DB_NAME, value: tienda_perritos }
+            - { name: DB_USER, value: tienda_app }
+            - { name: DB_ALLOW_PUBLIC_KEY_RETRIEVAL, value: "true" }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: mysql-credentials, key: app-password } }
+            - name: APP_VERSION
+              valueFrom: { fieldRef: { fieldPath: "metadata.annotations['tienda.cl/version']" } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { cpu: 300m, memory: 256Mi }
+          startupProbe:
+            httpGet: { path: /api/productos/health, port: 3001 }
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /api/productos/health, port: 3001 }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 3001 }
+            periodSeconds: 20
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: productos
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: productos }
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: productos
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: { app: productos }
