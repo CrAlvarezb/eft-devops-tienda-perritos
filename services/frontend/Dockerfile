@@ -1,0 +1,13 @@
+# Frontend estático servido por NGINX sin privilegios (usuario 101, puerto 8080)
+FROM nginxinc/nginx-unprivileged:1.28-alpine
+
+ENV PRODUCTOS_URL=http://productos:3001 \
+    PEDIDOS_URL=http://pedidos:3002 \
+    NGINX_ENVSUBST_FILTER="_URL$"
+
+COPY --chown=101:101 nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --chown=101:101 public/ /usr/share/nginx/html/
+
+USER 101
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
