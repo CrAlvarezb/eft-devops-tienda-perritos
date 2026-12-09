@@ -1,0 +1,18 @@
+# Expone Kiali hacia Internet mediante un Service tipo LoadBalancer (ELB de AWS).
+# Acceso: http://<EXTERNAL-IP>/kiali
+apiVersion: v1
+kind: Service
+metadata:
+  name: kiali-lb
+  namespace: istio-system
+  labels:
+    app: kiali
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: kiali
+  ports:
+  - name: http
+    port: 80
+    targetPort: 20001
+    protocol: TCP
