@@ -24,9 +24,13 @@ permissions:
 
 env:
   NODE_VERSION: "22"
-  REGISTRY_USER: ${{ vars.DOCKERHUB_USERNAME }}
   AWS_REGION: us-east-1
   CLUSTER_NAME: eft-tienda
+  # Integraciones que se activan al cargar su secret (scripts/cargar-secrets-github.ps1)
+  SONAR_ACTIVO: ${{ secrets.SONAR_TOKEN != '' }}
+  SNYK_ACTIVO: ${{ secrets.SNYK_TOKEN != '' }}
+  DOCKERHUB_ACTIVO: ${{ secrets.DOCKERHUB_TOKEN != '' && vars.DOCKERHUB_USERNAME != '' }}
+  AWS_ACTIVO: ${{ secrets.AWS_ACCESS_KEY_ID != '' }}
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -104,10 +108,15 @@ jobs:
             cp coverage-artifacts/cobertura-$s/lcov.info services/$s/coverage/lcov.info
             sed -i 's#^SF:#SF:services/'"$s"'/#' services/$s/coverage/lcov.info
           done
+      - name: Verificar configuración de SonarCloud
+        if: env.SONAR_ACTIVO != 'true'
+        run: echo "::warning::SONAR_TOKEN no configurado; el análisis SonarCloud se omite en esta ejecución"
       - uses: actions/setup-node@v7
+        if: env.SONAR_ACTIVO == 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Análisis estático y espera del Quality Gate
+        if: env.SONAR_ACTIVO == 'true'
         uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -138,12 +147,13 @@ jobs:
             (cd services/$s && npm ci --no-audit --no-fund --ignore-scripts && npm audit --omit=dev --audit-level=high)
           done
       - name: Snyk - análisis de dependencias (umbral HIGH)
-        if: github.actor != 'dependabot[bot]'
+        if: env.SNYK_ACTIVO == 'true' && github.actor != 'dependabot[bot]'
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        run: |
-          test -n "$SNYK_TOKEN" || { echo "::error::Falta el secret SNYK_TOKEN"; exit 1; }
-          npx --yes snyk@latest test --all-projects --exclude=aceptacion --severity-threshold=high
+        run: npx --yes snyk@latest test --all-projects --exclude=aceptacion --severity-threshold=high
+      - name: Snyk no configurado
+        if: env.SNYK_ACTIVO != 'true'
+        run: echo "::warning::SNYK_TOKEN no configurado; npm audit, Dependency Review y Trivy cubren las dependencias en esta ejecución" 
       - name: Gitleaks - escaneo de secretos en todo el historial
         uses: gitleaks/gitleaks-action@v3
         env:
@@ -226,9 +236,9 @@ jobs:
 
   # ---------------------------------------------------------------------------
   publicar:
-    name: Publicar en Docker Hub (${{ matrix.servicio }})
+    name: Publicar imagen (${{ matrix.servicio }})
     needs: [imagenes, sonarcloud, seguridad]
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !failure() && !cancelled()
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -236,14 +246,31 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Asegurar repositorio ECR (escaneo de imágenes al publicar)
+        run: |
+          aws ecr describe-repositories --repository-names tienda-${{ matrix.servicio }} >/dev/null 2>&1 || \
+            aws ecr create-repository --repository-name tienda-${{ matrix.servicio }} \
+              --image-scanning-configuration scanOnPush=true --tags Key=proyecto,Value=EFT-DOY0101
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Login en Docker Hub
+        if: env.DOCKERHUB_ACTIVO == 'true'
+        uses: docker/login-action@v4
         with:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          images: docker.io/${{ env.REGISTRY_USER }}/tienda-${{ matrix.servicio }}
+          images: |
+            name=${{ steps.ecr.outputs.registry }}/tienda-${{ matrix.servicio }}
+            name=docker.io/${{ vars.DOCKERHUB_USERNAME }}/tienda-${{ matrix.servicio }},enable=${{ env.DOCKERHUB_ACTIVO }}
           tags: |
             type=sha,format=long,prefix=
             type=ref,event=branch
@@ -260,12 +287,17 @@ jobs:
           provenance: mode=max
           sbom: true
           cache-from: type=gha,scope=${{ matrix.servicio }}
+      - name: Resumen
+        run: |
+          echo "### tienda-${{ matrix.servicio }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '${{ steps.meta.outputs.tags }}' | sed 's/^/- `/; s/$/`/' >> "$GITHUB_STEP_SUMMARY"
+          [ "$DOCKERHUB_ACTIVO" = true ] || echo "- Docker Hub: se activa al cargar DOCKERHUB_TOKEN y DOCKERHUB_USERNAME" >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
   desplegar-staging:
     name: CD - Desplegar en staging (EKS)
     needs: publicar
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !failure() && !cancelled()
     runs-on: ubuntu-latest
     environment:
       name: staging
@@ -363,8 +395,34 @@ jobs:
         run: |
           TAG="v1.0.${{ github.run_number }}"
           gh release create "$TAG" --target "${{ github.sha }}" --title "$TAG - producción" \
-            --notes "Desplegado en EKS (tienda-prod). Imágenes docker.io/${REGISTRY_USER}/tienda-*:${{ github.sha }}. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            --notes "Desplegado en EKS (tienda-prod). Imágenes tienda-*:${{ github.sha }} (Amazon ECR). Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --generate-notes
       - name: Métricas DORA en CloudWatch
         if: always()
         run: bash scripts/ci/metrica.sh Despliegues production ${{ job.status }}
+
+  # ---------------------------------------------------------------------------
+  metricas-pipeline:
+    name: Métricas del pipeline (CloudWatch)
+    needs: [pruebas-unitarias, sonarcloud, seguridad, imagenes]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cobertura-*
+          path: coverage-artifacts
+      - uses: aws-actions/configure-aws-credentials@v6
+        if: env.AWS_ACTIVO == 'true'
+        continue-on-error: true
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Duración del CI, cobertura y resultado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTADO_CI: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+        run: bash scripts/ci/metricas-ci.sh

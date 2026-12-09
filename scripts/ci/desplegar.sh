@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Despliegue continuo a EKS (lo ejecuta GitHub Actions).
-# Entradas: AMBIENTE (staging|production), NAMESPACE, REGISTRY_USER, CLUSTER_NAME, AWS_REGION, GITHUB_SHA
+# Entradas: AMBIENTE (staging|production), NAMESPACE, CLUSTER_NAME, AWS_REGION, GITHUB_SHA
+# Registro de imágenes: Amazon ECR de la cuenta (los nodos EKS lo leen con LabRole; Docker Hub es un espejo opcional)
 set -euo pipefail
-: "${AMBIENTE:?}" "${NAMESPACE:?}" "${REGISTRY_USER:?Define la variable DOCKERHUB_USERNAME}" "${CLUSTER_NAME:?}" "${AWS_REGION:?}"
+: "${AMBIENTE:?}" "${NAMESPACE:?}" "${CLUSTER_NAME:?}" "${AWS_REGION:?}"
+REGISTRY="${REGISTRY:-$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com}"
 SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
+MANIFIESTO="${RUNNER_TEMP:-.}/manifiesto-$AMBIENTE.yaml"
 OVERLAY="k8s/overlays/$AMBIENTE"
 
 aws eks update-kubeconfig --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null
@@ -34,15 +37,15 @@ YAML
 (
   cd "$OVERLAY"
   for s in productos pedidos frontend; do
-    kustomize edit set image "tienda-$s=docker.io/$REGISTRY_USER/tienda-$s:$SHA"
+    kustomize edit set image "tienda-$s=$REGISTRY/tienda-$s:$SHA"
   done
 )
-kustomize build --load-restrictor LoadRestrictionsNone "$OVERLAY" > /tmp/manifiesto.yaml
-grep -E "image: docker.io" /tmp/manifiesto.yaml | sort -u
+kustomize build --load-restrictor LoadRestrictionsNone "$OVERLAY" > "$MANIFIESTO"
+grep -E "image:" "$MANIFIESTO" | sort -u
 
 # 3) Validación del servidor + aplicación declarativa
-kubectl apply --dry-run=server -f /tmp/manifiesto.yaml >/dev/null
-kubectl apply -f /tmp/manifiesto.yaml
+kubectl apply --dry-run=server -f "$MANIFIESTO" >/dev/null
+kubectl apply -f "$MANIFIESTO"
 
 # 4) Esperar el rollout (falla el job si no queda sano)
 for d in mysql productos pedidos frontend; do
