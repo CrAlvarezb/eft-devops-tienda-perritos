@@ -219,9 +219,10 @@ jobs:
       - name: Prueba de humo de la imagen (frontend)
         if: matrix.servicio == 'frontend'
         run: |
-          docker run -d --name fe -p 8080:8080 tienda-frontend:${{ github.sha }}
+          # NGINX resuelve los upstreams al iniciar: en la prueba aislada se mapean a localhost
+          docker run -d --name fe -p 8080:8080 --add-host productos:127.0.0.1 --add-host pedidos:127.0.0.1 tienda-frontend:${{ github.sha }}
           for i in $(seq 1 15); do curl -fs http://127.0.0.1:8080/healthz && break; sleep 1; done
-          curl -fs http://127.0.0.1:8080/ | grep -q "Tienda Perritos"
+          curl -fs http://127.0.0.1:8080/ | grep -q "Tienda Perritos" || { docker logs fe; exit 1; }
           docker rm -f fe
       - name: Trivy - vulnerabilidades de la imagen (corta en HIGH/CRITICAL)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
