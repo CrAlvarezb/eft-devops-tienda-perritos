@@ -1,0 +1,137 @@
+# ---------------------------------------------------------------------------
+# Istio: enrutamiento, resiliencia y seguridad de red de la Tienda Perritos
+# ---------------------------------------------------------------------------
+# Enrutamiento de entrada (Gateway compartido istio-system/tienda-gateway)
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: tienda
+spec:
+  hosts: ["*"]                       # cada overlay lo reemplaza (producción: "*", staging: staging.tienda.local)
+  gateways: ["istio-system/tienda-gateway"]
+  http:
+    - name: productos
+      match: [{ uri: { prefix: /api/productos } }]
+      route: [{ destination: { host: productos, port: { number: 3001 } } }]
+      timeout: 5s
+      retries: { attempts: 2, perTryTimeout: 2s, retryOn: "5xx,connect-failure,reset" }
+    - name: pedidos
+      match: [{ uri: { prefix: /api/pedidos } }]
+      route: [{ destination: { host: pedidos, port: { number: 3002 } } }]
+      timeout: 10s
+    - name: frontend
+      route: [{ destination: { host: frontend, port: { number: 8080 } } }]
+---
+# Tráfico interno pedidos -> productos: timeout y reintentos gestionados por la malla
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: productos-interno
+spec:
+  hosts: [productos]
+  http:
+    - route: [{ destination: { host: productos, subset: v1 } }]
+      timeout: 4s
+      retries: { attempts: 2, perTryTimeout: 2s, retryOn: "connect-failure,reset,503" }
+---
+# Circuit breaker + mTLS hacia productos
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: productos
+spec:
+  host: productos
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    connectionPool:
+      tcp: { maxConnections: 100 }
+      http: { http1MaxPendingRequests: 50, maxRequestsPerConnection: 20 }
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+  subsets:
+    - name: v1
+      labels: { version: v1 }
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: pedidos
+spec:
+  host: pedidos
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+    outlierDetection: { consecutive5xxErrors: 5, interval: 10s, baseEjectionTime: 30s }
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: frontend
+spec:
+  host: frontend
+  trafficPolicy:
+    tls: { mode: ISTIO_MUTUAL }
+---
+# Seguridad: todo el tráfico del namespace exige mTLS
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+spec:
+  mtls: { mode: STRICT }
+---
+# Autorización (zero-trust): denegar por defecto y permitir solo los flujos necesarios
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: deny-all
+spec: {}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: frontend-desde-ingress
+spec:
+  selector: { matchLabels: { app: frontend } }
+  action: ALLOW
+  rules:
+    - from: [{ source: { principals: ["cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"] } }]
+      to: [{ operation: { methods: ["GET", "HEAD"] } }]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: pedidos-desde-ingress
+spec:
+  selector: { matchLabels: { app: pedidos } }
+  action: ALLOW
+  rules:
+    - from: [{ source: { principals: ["cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"] } }]
+      to: [{ operation: { methods: ["GET", "POST"], paths: ["/api/pedidos", "/api/pedidos/*"] } }]
+---
+# productos: el público (ingress) no puede descontar stock; solo el microservicio pedidos
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: productos-acceso
+spec:
+  selector: { matchLabels: { app: productos } }
+  action: ALLOW
+  rules:
+    - from: [{ source: { principals: ["cluster.local/ns/istio-system/sa/istio-ingressgateway-service-account"] } }]
+      to: [{ operation: { paths: ["/api/productos", "/api/productos/*"], notPaths: ["/api/productos/*/descontar"] } }]
+    - from: [{ source: { principals: ["*/sa/pedidos"] } }]
+      to: [{ operation: { methods: ["GET", "POST"], paths: ["/api/productos/*"] } }]
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: mysql-solo-servicios
+spec:
+  selector: { matchLabels: { app: mysql } }
+  action: ALLOW
+  rules:
+    - from: [{ source: { principals: ["*/sa/productos", "*/sa/pedidos"] } }]
+      to: [{ operation: { ports: ["3306"] } }]
