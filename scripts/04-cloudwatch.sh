@@ -41,11 +41,13 @@ for svc in productos pedidos; do
     Name=ClusterName,Value=$CLUSTER Name=Namespace,Value=tienda-prod Name=PodName,Value=$svc
 done
 alarma tienda-prod-errores-aplicacion "Más de 10 errores de aplicación por minuto en producción" TiendaPerritos/Aplicacion ErroresAplicacion Sum 10 GreaterThanThreshold
+alarma tienda-prod-disponibilidad "Algún servicio de producción no respondió a la sonda sintética" TiendaPerritos/Disponibilidad Disponible Minimum 1 LessThanThreshold Name=Servicio,Value=productos
 alarma tienda-cicd-aceptacion-fallida "Fallaron las pruebas de aceptación en staging" TiendaPerritos/CICD PruebasAceptacionFallidos Sum 0 GreaterThanThreshold Name=Ambiente,Value=staging
 aws cloudwatch describe-alarms --alarm-name-prefix tienda- --query 'MetricAlarms[].[AlarmName,StateValue]' --output table
 # 4) Dashboard personalizado (incluye el widget con las alarmas)
 ARNS=$(aws cloudwatch describe-alarms --alarm-name-prefix tienda- --query 'MetricAlarms[].AlarmArn' --output json | tr -d '\n ')
-sed -e "s/__CLUSTER__/$CLUSTER/g" -e "s/__REGION__/$AWS_REGION/g" -e "s|\"alarms\": \[\]|\"alarms\": $ARNS|" cloudwatch/dashboard.json > /tmp/dashboard.json
-aws cloudwatch put-dashboard --dashboard-name TiendaPerritos-EFT --dashboard-body file:///tmp/dashboard.json
+sed -e "s/__CLUSTER__/$CLUSTER/g" -e "s/__REGION__/$AWS_REGION/g" -e "s|\"alarms\": \[\]|\"alarms\": $ARNS|" cloudwatch/dashboard.json > .dashboard.tmp.json
+aws cloudwatch put-dashboard --dashboard-name TiendaPerritos-EFT --dashboard-body file://.dashboard.tmp.json
+rm -f .dashboard.tmp.json
 
 echo "Dashboard: https://$AWS_REGION.console.aws.amazon.com/cloudwatch/home?region=$AWS_REGION#dashboards/dashboard/TiendaPerritos-EFT"

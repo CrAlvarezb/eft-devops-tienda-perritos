@@ -1,0 +1,30 @@
+# Dependabot: actualizaciones semanales de dependencias. Siguiendo GitFlow, los PR apuntan a develop.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/services/productos", "/services/pedidos"]
+    target-branch: develop
+    schedule: { interval: weekly, day: monday }
+    labels: [dependencias]
+    commit-message: { prefix: "chore(deps)" }
+    groups:
+      dev-dependencies:
+        dependency-type: development
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directories: ["/services/productos", "/services/pedidos", "/services/frontend"]
+    target-branch: develop
+    schedule: { interval: weekly, day: monday }
+    labels: [dependencias, docker]
+    commit-message: { prefix: "chore(docker)" }
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]   # se mantiene Node 22 LTS
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: develop
+    schedule: { interval: weekly, day: monday }
+    labels: [dependencias, ci]
+    commit-message: { prefix: "ci(deps)" }
