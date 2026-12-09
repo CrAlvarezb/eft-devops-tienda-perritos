@@ -46,7 +46,7 @@ async function cargarProductos() {
     if (!res.ok) throw new Error("HTTP " + res.status);
     productos = await res.json();
     renderProductos();
-    cargarAlertaStock();
+    await cargarAlertaStock();
     document.dispatchEvent(new CustomEvent("productos-cargados", { detail: productos }));
   } catch (err) {
     console.error(err);
