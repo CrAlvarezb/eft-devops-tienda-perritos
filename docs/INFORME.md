@@ -64,7 +64,9 @@ La comparación de modelos (Git Flow, GitHub Flow, trunk-based, GitLab Flow y Re
 | #6 | `feature/documentacion-eft` → develop | Documentación técnica | — |
 | #7 | `develop` → main | **Liberación** v1.0 | El Quality Gate sobre todo el código detectó *API traversal* y promesas sin manejar → **bloqueado** hasta integrar #8. Requiere **aprobación** para el merge. |
 | #8 | `feature/calidad-sonarcloud` → develop | Corrección de hallazgos de la liberación | Quality Gate OK. |
-| #9 → #10 | `hotfix/respuesta-json-malformado` → main | **Hotfix** de un error en producción (HTML ante JSON malformado) | Reproducido en producción, corregido con pruebas unitarias y de aceptación, y luego back-merge a develop. |
+| #9 → #10 | `hotfix/respuesta-json-malformado` → main | **Hotfix** de un error en producción (HTML ante JSON malformado) | Reproducido en producción, corregido con pruebas unitarias y de aceptación, desplegado por el CD (release v1.0.26). |
+| #11 | `feature/evidencias-informe` → develop | Informe y evidencias | SonarCloud detectó *path traversal* y *argument injection* en la herramienta de capturas; se rediseñó. |
+| #13 | `main` → develop | **Back-merge** del hotfix | Sincroniza `develop` con producción (Git Flow). |
 
 ![Historial Git](capturas/11-git-historial.png)
 
@@ -125,6 +127,18 @@ Estado en EKS tras el despliegue (staging y producción):
 ![Producción en EKS](capturas/06-kubernetes-produccion.png)
 ![Staging en EKS](capturas/07-kubernetes-staging.png)
 
+### 6.1 Ejecuciones reales del CD
+
+| Run | Evento | Resultado | Release |
+|---|---|---|---|
+| [48428121053](https://github.com/CrAlvarezb/eft-devops-tienda-perritos/actions/runs/48428121053) | `workflow_dispatch` en main (liberación #7) | CI → ECR → staging → aceptación ✔ → **aprobación** → producción → humo ✔ | `v1.0.23` (commit `cedb051`) |
+| [48433287153](https://github.com/CrAlvarezb/eft-devops-tienda-perritos/actions/runs/48433287153) | push a main (hotfix #10) | Igual, en 8 min | `v1.0.26` (commit `42a6eb1`) |
+| [48427387066](https://github.com/CrAlvarezb/eft-devops-tienda-perritos/actions/runs/48427387066) | push a main antes de cargar credenciales AWS | CI ✔; el CD no pudo desplegar sin credenciales → se corrigió la condición del job en el hotfix | — |
+
+`kubectl rollout history` registra en cada revisión el run y el commit que la desplegó, y la imagen de cada Deployment es `tienda-*:<sha>`:
+
+![CD a producción y releases](capturas/14-cd-produccion-releases.png)
+
 ## 7. Escalabilidad y seguridad en la entrega (IE8)
 
 **Escalabilidad y disponibilidad**
@@ -163,6 +177,11 @@ Prueba de carga ([k8s/plataforma/prueba-carga.yaml](../k8s/plataforma/prueba-car
 ![Memoria por microservicio](capturas/21-cw-memoria-pods.png)
 ![Disponibilidad y latencia](capturas/22-cw-disponibilidad.png)
 ![Pods en ejecución](capturas/23-cw-pods-running.png)
+
+Métricas del propio pipeline (publicadas por los jobs en `TiendaPerritos/CICD`): despliegues y pruebas de aceptación por resultado, cobertura (productos 98,3 %), duración del CI y lead time de commit a producción.
+
+![CI/CD despliegues](capturas/24-cw-cicd-despliegues.png)
+![CI/CD calidad y tiempos](capturas/25-cw-cicd-calidad.png)
 
 **Alarmas:** CPU alta y reinicios por servicio, errores de aplicación, disponibilidad de producción y pruebas de aceptación fallidas.
 
@@ -204,7 +223,7 @@ Uso para decisiones: el lead time y la tasa de fallos de despliegue indican la s
 - **MySQL con `emptyDir`:** el driver EBS CSI requiere un rol IAM propio. Es una producción *simulada*: los datos se reinician si el pod de MySQL se recrea (el pipeline no lo reinicia en cada despliegue).
 - **HTTP sin TLS en el ELB:** no hay dominio ni certificado ACM. El tráfico interno sí va cifrado con mTLS de Istio.
 - **Registro:** se priorizó Amazon ECR (lo leen los nodos con LabRole). Docker Hub está integrado y se activa con su token.
-- **Aprobaciones:** las reglas exigen la revisión de otra persona en `main`; las liberaciones las aprueba un integrante con permisos de administración.
+- **Aprobaciones:** las reglas exigen la revisión de otra persona en `main`. Durante la entrega, las liberaciones (#7, #10) las integró el integrante administrador con su autorización explícita (queda registrado en GitHub), y el despliegue a producción lo aprobó el revisor del environment `production` (`scripts/aprobar-produccion.ps1` equivale al botón *Review deployments*).
 - **Costos:** `scripts/99-limpieza.sh` elimina el clúster, los balanceadores, los log groups, el dashboard y las alarmas, y `98-verificar-limpieza.sh` comprueba que no queden recursos con costo.
 
 ## 12. Acceso en vivo (mientras el clúster esté activo)
