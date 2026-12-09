@@ -1,0 +1,16 @@
+$ gh pr list --state all
+10	hotfix: respuesta 400 JSON ante JSON malformado	hotfix/respuesta-json-malformado	OPEN	2026-12-09T22:50:27Z
+8	fix: corregir hallazgos de SonarCloud detectados en la liberación	feature/calidad-sonarcloud	MERGED	2026-12-09T22:43:31Z
+7	release: v1.0 Tienda Perritos en EKS con pipeline CI/CD completo	develop	OPEN	2026-12-09T22:39:58Z
+6	docs: documentación técnica del EFT (README, modelos de ramificación)	feature/documentacion-eft	MERGED	2026-12-09T22:37:36Z
+5	feat(productos): alerta de stock bajo	feature/alerta-stock-bajo	MERGED	2026-12-09T22:30:37Z
+3	ci: pipeline CI/CD con calidad, seguridad, Docker Hub y despliegue continuo a EKS	feature/pipeline-ci-cd	MERGED	2026-12-09T21:46:25Z
+2	feat(k8s): despliegue en EKS con Istio, observabilidad y CloudWatch	feature/kubernetes-istio-cloudwatch	MERGED	2026-12-09T21:45:54Z
+1	feat: microservicios productos y pedidos contenerizados	feature/microservicios-docker	MERGED	2026-12-09T21:45:18Z
+
+$ gh api repos/:owner/:repo/branches/main/protection
+{"borrado":false,"checks":["Convenciones de ramas y PR","Pruebas unitarias (productos)","Pruebas unitarias (pedidos)","Seguridad (dependencias, secretos, IaC)","Docker build + pruebas en contenedor + Trivy (productos)","Docker build + pruebas en contenedor + Trivy (pedidos)","Docker build + pruebas en contenedor + Trivy (frontend)","CodeQL JavaScript","SonarCloud Code Analysis"],"code_owners":true,"conversaciones":true,"force_push":false,"revisiones":1}
+
+$ gh api repos/:owner/:repo/environments
+{"nombre":"production","ramas":{"custom_branch_policies":false,"protected_branches":true},"revisores":["CrAlvarezb"]}
+{"nombre":"staging","ramas":{"custom_branch_policies":false,"protected_branches":true},"revisores":[]}

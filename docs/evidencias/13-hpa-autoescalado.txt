@@ -1,0 +1,30 @@
+$ kubectl apply -f k8s/plataforma/prueba-carga.yaml   # inicio 23:01:44 UTC
+$ kubectl -n tienda-prod get hpa   # antes
+NAME        REFERENCE              TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+frontend    Deployment/frontend    cpu: 13%/70%         2         5         2          69m
+pedidos     Deployment/pedidos     cpu: <unknown>/70%   2         5         2          69m
+productos   Deployment/productos   cpu: 82%/70%         2         5         2          69m
+
+$ kubectl -n tienda-prod get hpa   # durante la carga (23:02:40 UTC)
+NAME        REFERENCE              TARGETS        MINPODS   MAXPODS   REPLICAS   AGE
+frontend    Deployment/frontend    cpu: 12%/70%   2         5         2          70m
+pedidos     Deployment/pedidos     cpu: 27%/70%   2         5         2          70m
+productos   Deployment/productos   cpu: 72%/70%   2         5         4          70m
+
+$ kubectl top pods -n tienda-prod
+NAME                         CPU(cores)   MEMORY(bytes)   
+frontend-df9ff69f8-5f4hk     4m           40Mi            
+frontend-df9ff69f8-6xlmv     4m           40Mi            
+mysql-b5996cf9b-gfvv9        52m          516Mi           
+pedidos-558869878f-5hg5s     44m          110Mi           
+pedidos-558869878f-gtwfd     14m          111Mi           
+productos-6f57d7c9b7-dnrsr   300m         125Mi           
+productos-6f57d7c9b7-hs7w8   85m          122Mi           
+
+$ kubectl -n tienda-prod describe hpa productos | tail -6
+  ScalingLimited  False   DesiredWithinRange  the desired count is within the acceptable range
+Events:
+  Type     Reason                   Age                 From                       Message
+  ----     ------                   ----                ----                       -------
+  Warning  FailedGetResourceMetric  60m (x41 over 70m)  horizontal-pod-autoscaler  failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API
+  Normal   SuccessfulRescale        31s                 horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target

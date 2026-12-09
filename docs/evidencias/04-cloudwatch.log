@@ -1,0 +1,37 @@
+{
+    "addon": {
+        "addonName": "amazon-cloudwatch-observability",
+        "clusterName": "eft-tienda",
+        "status": "CREATING",
+        "addonVersion": "v8.0.1-eksbuild.1",
+        "health": {
+            "issues": []
+        },
+        "addonArn": "arn:aws:eks:us-east-1:168930222387:addon/eft-tienda/amazon-cloudwatch-observability/9ed12e63-e7fc-814d-2601-c35f501eb888",
+        "createdAt": "2026-12-09T18:48:48.711000-03:00",
+        "modifiedAt": "2026-12-09T18:48:48.725000-03:00",
+        "tags": {},
+        "namespaceConfig": {
+            "namespace": "amazon-cloudwatch"
+        }
+    }
+}
+NAME                                                              READY   STATUS    RESTARTS   AGE
+amazon-cloudwatch-observability-controller-manager-6b888c44rgjq   1/1     Running   0          35s
+cloudwatch-agent-7pnkl                                            1/1     Running   0          29s
+cloudwatch-agent-fg6cp                                            1/1     Running   0          29s
+fluent-bit-cjwrh                                                  1/1     Running   0          35s
+fluent-bit-r4vd5                                                  1/1     Running   0          35s
+----------------------------------------------------------
+|                     DescribeAlarms                     |
++----------------------------------+---------------------+
+|  tienda-cicd-aceptacion-fallida  |  INSUFFICIENT_DATA  |
+|  tienda-prod-errores-aplicacion  |  INSUFFICIENT_DATA  |
+|  tienda-prod-pedidos-cpu-alta    |  INSUFFICIENT_DATA  |
+|  tienda-prod-pedidos-reinicios   |  INSUFFICIENT_DATA  |
+|  tienda-prod-productos-cpu-alta  |  INSUFFICIENT_DATA  |
+|  tienda-prod-productos-reinicios |  INSUFFICIENT_DATA  |
++----------------------------------+---------------------+
+
+aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--dashboard-body': Unable to load paramfile file:///tmp/dashboard.json: [Errno 2] No such file or directory: '/tmp/dashboard.json'
+exit=252

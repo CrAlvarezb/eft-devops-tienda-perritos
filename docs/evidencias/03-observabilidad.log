@@ -1,0 +1,28 @@
+serviceaccount/prometheus created
+configmap/prometheus created
+clusterrole.rbac.authorization.k8s.io/prometheus created
+clusterrolebinding.rbac.authorization.k8s.io/prometheus created
+service/prometheus created
+deployment.apps/prometheus created
+serviceaccount/grafana created
+configmap/grafana created
+service/grafana created
+deployment.apps/grafana created
+configmap/istio-grafana-dashboards created
+configmap/istio-services-grafana-dashboards created
+serviceaccount/kiali created
+configmap/kiali created
+clusterrole.rbac.authorization.k8s.io/kiali created
+clusterrolebinding.rbac.authorization.k8s.io/kiali created
+service/kiali created
+deployment.apps/kiali created
+service/kiali-lb created
+service/grafana-lb created
+deployment "prometheus" successfully rolled out
+Waiting for deployment "grafana" rollout to finish: 0 of 1 updated replicas are available...
+deployment "grafana" successfully rolled out
+Waiting for deployment "kiali" rollout to finish: 0 of 1 updated replicas are available...
+deployment "kiali" successfully rolled out
+Kiali:   http://ab2e1c717e068415d98e4c26499b68e7-1835603171.us-east-1.elb.amazonaws.com/kiali
+Grafana: http://a635b9463e3594e01bcdd3faaa833261-365735124.us-east-1.elb.amazonaws.com/
+{"folderUid":"","id":9,"slug":"tienda-perritos-produccion","status":"success","uid":"tienda-perritos","url":"/d/tienda-perritos/tienda-perritos-produccion","version":1}
