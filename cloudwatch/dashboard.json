@@ -1,0 +1,476 @@
+{
+ "start": "-PT3H",
+ "periodOverride": "inherit",
+ "widgets": [
+  {
+   "type": "text",
+   "x": 0,
+   "y": 0,
+   "width": 24,
+   "height": 2,
+   "properties": {
+    "markdown": "# Tienda Perritos · EFT DOY0101\nClúster **eft-tienda** · namespace **tienda-prod** · Container Insights + métricas de logs + métricas del pipeline CI/CD (DORA)"
+   }
+  },
+  {
+   "type": "metric",
+   "x": 0,
+   "y": 2,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "CPU % del pod por microservicio",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "ContainerInsights",
+      "pod_cpu_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "productos",
+      {
+       "label": "productos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_cpu_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "pedidos",
+      {
+       "label": "pedidos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_cpu_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "frontend",
+      {
+       "label": "frontend"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_cpu_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "mysql",
+      {
+       "label": "mysql"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Average",
+    "period": 60
+   }
+  },
+  {
+   "type": "metric",
+   "x": 8,
+   "y": 2,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Memoria % del pod por microservicio",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "ContainerInsights",
+      "pod_memory_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "productos",
+      {
+       "label": "productos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_memory_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "pedidos",
+      {
+       "label": "pedidos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_memory_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "frontend",
+      {
+       "label": "frontend"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_memory_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "mysql",
+      {
+       "label": "mysql"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Average",
+    "period": 60
+   }
+  },
+  {
+   "type": "metric",
+   "x": 16,
+   "y": 2,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Pods en ejecución por servicio",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "ContainerInsights",
+      "service_number_of_running_pods",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "Service",
+      "productos",
+      {
+       "label": "productos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "service_number_of_running_pods",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "Service",
+      "pedidos",
+      {
+       "label": "pedidos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "service_number_of_running_pods",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "Service",
+      "frontend",
+      {
+       "label": "frontend"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "service_number_of_running_pods",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "Service",
+      "mysql",
+      {
+       "label": "mysql"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Average",
+    "period": 60
+   }
+  },
+  {
+   "type": "metric",
+   "x": 0,
+   "y": 8,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Reinicios de contenedores",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "ContainerInsights",
+      "pod_number_of_container_restarts",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "productos",
+      {
+       "label": "productos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_number_of_container_restarts",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "pedidos",
+      {
+       "label": "pedidos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_number_of_container_restarts",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "frontend",
+      {
+       "label": "frontend"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "pod_number_of_container_restarts",
+      "ClusterName",
+      "__CLUSTER__",
+      "Namespace",
+      "tienda-prod",
+      "PodName",
+      "mysql",
+      {
+       "label": "mysql"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Maximum",
+    "period": 60
+   }
+  },
+  {
+   "type": "metric",
+   "x": 8,
+   "y": 8,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Nodos del clúster: CPU y memoria %",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "ContainerInsights",
+      "node_cpu_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      {
+       "label": "CPU nodos"
+      }
+     ],
+     [
+      "ContainerInsights",
+      "node_memory_utilization",
+      "ClusterName",
+      "__CLUSTER__",
+      {
+       "label": "Memoria nodos"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Average",
+    "period": 60
+   }
+  },
+  {
+   "type": "metric",
+   "x": 16,
+   "y": 8,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "Errores de aplicación (logs JSON, producción)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/Aplicacion",
+      "ErroresAplicacion",
+      {
+       "label": "errores/min",
+       "stat": "Sum"
+      }
+     ]
+    ],
+    "view": "timeSeries",
+    "stat": "Sum",
+    "period": 60
+   }
+  },
+  {
+   "type": "metric",
+   "x": 0,
+   "y": 14,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "CI/CD: despliegues por ambiente",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/CICD",
+      "DesplieguesExitosos",
+      "Ambiente",
+      "production",
+      {
+       "label": "producción OK"
+      }
+     ],
+     [
+      "TiendaPerritos/CICD",
+      "DesplieguesFallidos",
+      "Ambiente",
+      "production",
+      {
+       "label": "producción fallidos"
+      }
+     ]
+    ],
+    "view": "bar",
+    "stat": "Sum",
+    "period": 86400
+   }
+  },
+  {
+   "type": "metric",
+   "x": 8,
+   "y": 14,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "CI/CD: pruebas de aceptación (staging)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/CICD",
+      "PruebasAceptacionExitosos",
+      "Ambiente",
+      "staging",
+      {
+       "label": "exitosas"
+      }
+     ],
+     [
+      "TiendaPerritos/CICD",
+      "PruebasAceptacionFallidos",
+      "Ambiente",
+      "staging",
+      {
+       "label": "fallidas"
+      }
+     ]
+    ],
+    "view": "bar",
+    "stat": "Sum",
+    "period": 86400
+   }
+  },
+  {
+   "type": "metric",
+   "x": 16,
+   "y": 14,
+   "width": 8,
+   "height": 6,
+   "properties": {
+    "title": "CI/CD: lead time commit → producción (min)",
+    "region": "__REGION__",
+    "metrics": [
+     [
+      "TiendaPerritos/CICD",
+      "LeadTimeMinutos",
+      "Ambiente",
+      "production",
+      {
+       "label": "lead time"
+      }
+     ]
+    ],
+    "view": "singleValue",
+    "stat": "Average",
+    "period": 86400
+   }
+  },
+  {
+   "type": "log",
+   "x": 0,
+   "y": 20,
+   "width": 24,
+   "height": 7,
+   "properties": {
+    "region": "__REGION__",
+    "title": "Últimos errores y advertencias de los microservicios (Logs Insights)",
+    "view": "table",
+    "query": "SOURCE '/aws/containerinsights/__CLUSTER__/application' | fields @timestamp, kubernetes.container_name as servicio, log\n| filter kubernetes.namespace_name = 'tienda-prod' and kubernetes.container_name in ['productos','pedidos'] and log like /\"level\":\"(error|warn)\"/\n| sort @timestamp desc\n| limit 20"
+   }
+  },
+  {
+   "type": "log",
+   "x": 0,
+   "y": 27,
+   "width": 12,
+   "height": 6,
+   "properties": {
+    "region": "__REGION__",
+    "title": "Códigos HTTP en el ingress (access log de Envoy)",
+    "view": "bar",
+    "query": "SOURCE '/aws/containerinsights/__CLUSTER__/application' | filter kubernetes.namespace_name = 'istio-system' and kubernetes.container_name = 'istio-proxy'\n| parse log /\" (?<codigo>\\d{3}) / | filter ispresent(codigo)\n| stats count(*) as solicitudes by codigo"
+   }
+  },
+  {
+   "type": "alarm",
+   "x": 12,
+   "y": 27,
+   "width": 12,
+   "height": 6,
+   "properties": {
+    "title": "Alarmas",
+    "alarms": []
+   }
+  }
+ ]
+}
