@@ -1,0 +1,53 @@
+# Sonda sintética de disponibilidad: cada minuto consulta producción a través del Istio ingress gateway
+# y publica en CloudWatch (TiendaPerritos/Disponibilidad) Disponible=1/0 y LatenciaMs por servicio.
+# Usa el rol de la instancia (LabRole) de los nodos: no requiere credenciales en el clúster.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoreo
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: sonda-disponibilidad
+  namespace: monitoreo
+spec:
+  schedule: "* * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 50
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: sonda
+              image: amazon/aws-cli:2.32.13
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  GW=http://istio-ingressgateway.istio-system.svc.cluster.local
+                  DATOS="["
+                  for par in frontend:/ productos:/api/productos/health pedidos:/api/pedidos/health; do
+                    svc=${par%%:*}; ruta=${par#*:}
+                    r=$(curl -s -o /dev/null -m 5 -w "%{http_code} %{time_total}" "$GW$ruta")
+                    code=${r%% *}; ms=$(awk "BEGIN{printf \"%d\", ${r##* }*1000}")
+                    ok=$([ "$code" = "200" ] && echo 1 || echo 0)
+                    echo "$svc $code ${ms}ms disponible=$ok"
+                    DATOS+="{\"MetricName\":\"Disponible\",\"Dimensions\":[{\"Name\":\"Servicio\",\"Value\":\"$svc\"}],\"Value\":$ok,\"Unit\":\"Count\"},"
+                    DATOS+="{\"MetricName\":\"LatenciaMs\",\"Dimensions\":[{\"Name\":\"Servicio\",\"Value\":\"$svc\"}],\"Value\":$ms,\"Unit\":\"Milliseconds\"},"
+                  done
+                  aws cloudwatch put-metric-data --region us-east-1 --namespace TiendaPerritos/Disponibilidad --metric-data "${DATOS%,}]"
+              env:
+                - { name: HOME, value: /tmp }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi }
+                limits: { cpu: 200m, memory: 256Mi }
+              volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          volumes: [{ name: tmp, emptyDir: {} }]
