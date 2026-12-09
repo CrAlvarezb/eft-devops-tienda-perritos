@@ -1,0 +1,52 @@
+$ git log --graph --oneline --all -40
+* 4c0a522 test(aceptacion): verificar respuesta JSON ante cuerpo malformado
+* 88364ce fix: responder 400 JSON ante cuerpo JSON malformado y 413 ante cuerpo excesivo (sin HTML ni stack trace)
+*   5470e05 Merge PR #8: fix: corregir hallazgos de SonarCloud detectados en la liberación
+|\  
+| * 94ba5ca fix: corrige hallazgos de SonarCloud (promesas sin manejar, API traversal, COPY con dueño root, protocolo configurable)
+|/  
+*   d717424 Merge PR #6: docs: documentación técnica del EFT
+|\  
+| * c105a89 docs: README con arquitectura, pipeline y matriz de cumplimiento; comparación de modelos de ramificación
+|/  
+*   b275452 Merge PR #5: feat(productos): alerta de stock bajo
+|\  
+| * dcdbc63 fix(frontend): esperar la promesa de la alerta y contraste accesible (hallazgos SonarCloud)
+| * 3a533c5 refactor(servicios): módulo común de plataforma con rate limiting (alerta CodeQL js/missing-rate-limiting)
+| * cfff42a test(aceptacion): validar la alerta de stock bajo antes de producción
+| * 3e407b4 feat(frontend): alerta visual de productos con stock bajo
+| * 2bcb63c feat(productos): endpoint /api/productos/stock-bajo con umbral y métrica Prometheus
+|/  
+*   d4785ca Merge PR #3: ci: pipeline CI/CD con calidad, seguridad y despliegue continuo a EKS
+|\  
+| * ab99167 ci: omitir publicación y CD con aviso cuando faltan credenciales AWS
+| * 6d71b9b fix(docker): parches de seguridad del sistema base y NGINX mainline detectados por Trivy
+| * 7e06894 fix(ci): prueba de humo del frontend con upstreams resueltos localmente
+| * 055e9da fix(ci): corrige hallazgos de SonarCloud (acciones fijadas por SHA, npm --ignore-scripts, Snyk CLI oficial) y target runtime del
+| * 598cc46 ci: Amazon ECR como registro de despliegue, Docker Hub opcional y métricas de duración y cobertura
+| * f8d1f68 feat(monitoreo): sonda sintética de disponibilidad hacia CloudWatch y alarma
+| * 7e2626a fix(k8s): imágenes fijadas por overlay y DENY explícito para descontar stock desde el ingress
+| * 329ea9e ci(cd): script de despliegue a EKS y métricas DORA en CloudWatch
+| * 8c74681 test: pruebas de aceptación end-to-end previas a producción
+| * 3ad0a96 ci(seguridad): CodeQL y Dependabot (npm, Docker y Actions) hacia develop
+| * ccca4f2 ci(calidad): SonarCloud con cobertura y Quality Gate bloqueante
+| * af4fa0c ci: pipeline CI/CD con pruebas, build Docker, pruebas en contenedor y publicación en Docker Hub
+|/  
+*   6072d4a Merge PR #2: feat(k8s): despliegue en EKS con Istio, observabilidad y CloudWatch
+|\  
+| * 345bbe3 chore(infra): limpieza completa y verificación de recursos del Learner Lab
+| * 1e117df feat(cloudwatch): Container Insights, métrica de errores desde logs, dashboard y alarmas
+| * 499f2ba feat(observabilidad): Prometheus, Grafana con dashboard de la tienda y Kiali
+| * 2b2b947 feat(istio): gateway, mTLS STRICT, AuthorizationPolicy, circuit breaker y reintentos
+| * 7cc5611 feat(k8s): manifiestos kustomize staging/production con HPA, PDB y securityContext restringido
+| * 1be8e7d feat(infra): clúster EKS con eksctl usando LabRole y auditoría del plano de control
+|/  
+*   5449aac Merge PR #1: feat: microservicios productos y pedidos contenerizados
+|\  
+| * fe136b2 build: Docker Compose con hardening (read-only, no-new-privileges, cap_drop)
+| * 4fe9fd6 feat(frontend): interfaz NGINX sin privilegios para productos y pedidos
+| * 0eb52d2 feat(pedidos): microservicio de pedidos que descuenta stock vía productos
+| * f3118f8 feat(productos): microservicio de catálogo y stock con métricas Prometheus y logs JSON
+| * 8b4ac2c feat(db): esquema MySQL de productos y pedidos con datos iniciales
+|/  
+* ce9833e chore: estructura inicial, convenciones de ramas y política de seguridad

@@ -1,0 +1,43 @@
+✔ No issues found when checking the cluster. Istio is safe to install or upgrade!
+  To get started, check out https://istio.io/latest/docs/setup/getting-started/.
+        |\          
+        | \         
+        |  \        
+        |   \       
+      /||    \      
+     / ||     \     
+    /  ||      \    
+   /   ||       \   
+  /    ||        \  
+ /     ||         \ 
+/______||__________\
+____________________
+  \__       _____/  
+     \_____/        
+
+
+- Processing resources for Istio core.
+✔ Istio core installed ⛵️
+- Processing resources for Istiod.
+- Processing resources for Istiod. Waiting for Deployment/istio-system/istiod
+✔ Istiod installed 🧠
+- Processing resources for Egress gateways, Ingress gateways.
+- Processing resources for Egress gateways, Ingress gateways. Waiting for Dep...
+✔ Ingress gateways installed 🛬
+✔ Egress gateways installed 🛫
+- Pruning removed resources
+✔ Installation completegateway.networking.istio.io/tienda-gateway created
+telemetry.telemetry.istio.io/mesh-default created
+NAME                                       READY   STATUS    RESTARTS   AGE
+pod/istio-egressgateway-7997799dd7-b6ccq   1/1     Running   0          19s
+pod/istio-ingressgateway-6f86cd75c-ssr4r   1/1     Running   0          19s
+pod/istiod-cc7cf69df-pbtxw                 1/1     Running   0          27s
+
+NAME                                  TYPE           CLUSTER-IP       EXTERNAL-IP                                                               PORT(S)                                                                      AGE
+service/istio-egressgateway           ClusterIP      10.100.224.122   <none>                                                                    80/TCP,443/TCP                                                               20s
+service/istio-ingressgateway          LoadBalancer   10.100.58.27     a73ae33375fa04582998887aed1e8032-1892935901.us-east-1.elb.amazonaws.com   15021:31714/TCP,80:31453/TCP,443:31933/TCP,31400:31988/TCP,15443:31117/TCP   20s
+service/istiod                        ClusterIP      10.100.104.28    <none>                                                                    15010/TCP,15012/TCP,443/TCP,15014/TCP                                        28s
+service/istiod-revision-tag-default   ClusterIP      10.100.156.242   <none>                                                                    15010/TCP,15012/TCP,443/TCP,15014/TCP                                        7s
+client version: 1.32.0
+control plane version: 1.32.0
+data plane version: 1.32.0 (2 proxies)

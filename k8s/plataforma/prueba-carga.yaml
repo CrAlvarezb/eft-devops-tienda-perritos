@@ -1,0 +1,34 @@
+# Prueba de carga para demostrar el HorizontalPodAutoscaler (ejecutar y luego borrar):
+#   kubectl apply -f k8s/plataforma/prueba-carga.yaml ; kubectl -n tienda-prod get hpa -w
+#   kubectl delete -f k8s/plataforma/prueba-carga.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: prueba-carga
+  namespace: trafico
+spec:
+  parallelism: 6
+  completions: 6
+  backoffLimit: 0
+  activeDeadlineSeconds: 420
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 100, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: carga
+          image: curlimages/curl:8.17.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              GW=http://istio-ingressgateway.istio-system.svc.cluster.local
+              FIN=$(( $(date +%s) + 360 ))
+              while [ $(date +%s) -lt $FIN ]; do
+                for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null "$GW/api/productos?q=alimento" & done
+                curl -s -o /dev/null $GW/api/productos/stock-bajo; wait
+              done
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] } }
+          resources:
+            requests: { cpu: 50m, memory: 32Mi }
+            limits: { cpu: 300m, memory: 64Mi }

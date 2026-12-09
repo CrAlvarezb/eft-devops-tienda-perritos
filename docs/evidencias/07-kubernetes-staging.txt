@@ -1,0 +1,11 @@
+$ kubectl -n tienda-staging get pods
+NAME                         READY   STATUS    RESTARTS   AGE
+frontend-df9ff69f8-4grbg     2/2     Running   0          5m9s
+mysql-b5996cf9b-n6b72        2/2     Running   0          5m8s
+pedidos-8546574d85-44lx2     2/2     Running   0          5m8s
+productos-54bc558b55-jp9k5   2/2     Running   0          5m7s
+
+$ kubectl get ns -L istio-injection,ambiente | grep tienda
+NAME                STATUS   AGE     ISTIO-INJECTION   AMBIENTE
+tienda-prod         Active   68m     enabled           production
+tienda-staging      Active   5m34s   enabled           staging

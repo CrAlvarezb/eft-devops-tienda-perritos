@@ -59,6 +59,8 @@ spec:
             - { name: DB_NAME, value: tienda_perritos }
             - { name: DB_USER, value: tienda_app }
             - { name: DB_ALLOW_PUBLIC_KEY_RETRIEVAL, value: "true" }
+            # Detrás de Envoy todas las solicitudes llegan desde el sidecar: límite por pod
+            - { name: RATE_LIMIT_POR_MINUTO, value: "6000" }
             - name: DB_PASSWORD
               valueFrom: { secretKeyRef: { name: mysql-credentials, key: app-password } }
             - name: APP_VERSION

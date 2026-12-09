@@ -1,0 +1,21 @@
+$ BASE_URL=http://<elb> HOST_HEADER=staging.tienda.local npm test   # staging
+✔ el frontend responde a través del Istio ingress gateway (359.806ms)
+✔ los microservicios están saludables y conectados a MySQL (336.843ms)
+✔ el catálogo de productos lista y busca (318.1552ms)
+✔ la alerta de stock bajo responde con el umbral pedido (141.4628ms)
+✔ la política de Istio impide descontar stock desde fuera de la malla (140.1894ms)
+✔ flujo de negocio completo: crear producto, pedir, validar stock y limpiar (1352.9496ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+
+$ BASE_URL=http://<elb> npm test   # producción
+✔ el frontend responde a través del Istio ingress gateway (274.6377ms)
+✔ los microservicios están saludables y conectados a MySQL (260.3529ms)
+✔ el catálogo de productos lista y busca (273.8767ms)
+✔ la alerta de stock bajo responde con el umbral pedido (484.4182ms)
+✔ la política de Istio impide descontar stock desde fuera de la malla (132.5187ms)
+✔ flujo de negocio completo: crear producto, pedir, validar stock y limpiar (1257.6781ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0

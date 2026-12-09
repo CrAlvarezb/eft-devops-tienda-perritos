@@ -1,0 +1,33 @@
+$ kubectl -n tienda-prod get peerauthentication,authorizationpolicy,destinationrule,virtualservice
+NAME                                           MODE     AGE
+peerauthentication.security.istio.io/default   STRICT   68m
+
+NAME                                                                        ACTION   AGE
+authorizationpolicy.security.istio.io/deny-all                                       68m
+authorizationpolicy.security.istio.io/frontend-desde-ingress                ALLOW    68m
+authorizationpolicy.security.istio.io/mysql-solo-servicios                  ALLOW    68m
+authorizationpolicy.security.istio.io/pedidos-desde-ingress                 ALLOW    68m
+authorizationpolicy.security.istio.io/productos-acceso                      ALLOW    68m
+authorizationpolicy.security.istio.io/productos-denegar-descontar-publico   DENY     56m
+
+NAME                                            HOST        AGE
+destinationrule.networking.istio.io/frontend    frontend    68m
+destinationrule.networking.istio.io/pedidos     pedidos     68m
+destinationrule.networking.istio.io/productos   productos   68m
+
+NAME                                                   GATEWAYS                          HOSTS           AGE
+virtualservice.networking.istio.io/productos-interno                                     ["productos"]   68m
+virtualservice.networking.istio.io/tienda              ["istio-system/tienda-gateway"]   ["*"]           68m
+
+$ istioctl x authz check pod/productos-54bc558b55-2lnmx -n tienda-prod
+ACTION   AuthorizationPolicy                               RULES
+DENY     productos-denegar-descontar-publico.tienda-prod   1
+ALLOW    deny-all.tienda-prod                              1
+ALLOW    productos-acceso.tienda-prod                      2
+
+$ curl -X POST http://<elb>/api/productos/1/descontar   # desde fuera de la malla
+RBAC: access denied  -> HTTP 403
+
+$ istioctl analyze -n tienda-prod
+Warning [IST0140] (VirtualService tienda-prod/tienda) Subset in virtual service tienda-prod/productos-interno has no effect on ingress gateway tienda-prod/tienda requests
+Warning [IST0140] (VirtualService tienda-prod/tienda) Subset in virtual service tienda-staging/productos-interno has no effect on ingress gateway tienda-prod/tienda requests
