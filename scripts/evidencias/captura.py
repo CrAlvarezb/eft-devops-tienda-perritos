@@ -1,12 +1,9 @@
-"""Genera capturas PNG de evidencia.
+"""Genera capturas PNG (estilo terminal) de las salidas reales guardadas en docs/evidencias/.
 
-Modos:
-  python captura.py term  <salida.png> <titulo> <archivo_texto>   -> renderiza la salida real de un comando
-                                                                     con estilo de terminal y la captura
-  python captura.py url   <salida.png> <url> [ancho] [alto] [ms]   -> captura una página web (Kiali, Bookinfo)
-  python captura.py html  <salida.png> <archivo.html> [ancho] [alto]
-
-Usa Google Chrome en modo headless (no requiere dependencias externas).
+Uso:  python captura.py <nombre-evidencia> [titulo]
+      ej. python captura.py 06-kubernetes-produccion "Producción en EKS"
+Lee docs/evidencias/<nombre>.txt y escribe docs/capturas/<nombre>.png con Google Chrome headless.
+Solo acepta evidencias existentes (no recibe rutas ni URLs arbitrarias).
 """
 import html
 import os
@@ -16,39 +13,22 @@ import tempfile
 
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 RAIZ = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
-ESQUEMAS = ("http://", "https://", "file:///")
+EVIDENCIAS = os.path.join(RAIZ, "docs", "evidencias")
+CAPTURAS = os.path.join(RAIZ, "docs", "capturas")
 
 
-def url_segura(target):
-    """Solo URLs http(s) o file:// (evita inyectar opciones de línea de comandos en Chrome)."""
-    if not isinstance(target, str) or not target.startswith(ESQUEMAS) or any(c.isspace() for c in target):
-        raise ValueError("URL no permitida: " + repr(target))
-    return target
-
-
-def ruta_segura(path):
-    """Solo archivos dentro del repositorio (evita path traversal)."""
-    real = os.path.realpath(path)
-    if os.path.commonpath([real, RAIZ]) != RAIZ:
-        raise ValueError("Ruta fuera del repositorio: " + path)
-    return real
-
-
-def shot(target, out, w=1400, h=900, budget=8000):
-    target = url_segura(target)
-    out = os.path.abspath(out)
+def shot(html_path, out, w, h):
     with tempfile.TemporaryDirectory() as prof:
         subprocess.run([
             CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-            f"--user-data-dir={prof}", f"--window-size={w},{h}",
-            f"--virtual-time-budget={budget}", f"--force-device-scale-factor={os.environ.get('CAP_SCALE', '1')}",
-            f"--screenshot={out}", "--", target,
+            f"--user-data-dir={prof}", f"--window-size={w},{h}", "--virtual-time-budget=1000",
+            f"--screenshot={out}", "file:///" + html_path.replace("\\", "/"),
         ], check=True, capture_output=True, timeout=180)
     print("captura:", out)
 
 
 def term(out, title, path):
-    with open(ruta_segura(path), encoding="utf-8", errors="replace") as f:
+    with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read().rstrip("\n")
     lines = text.split("\n")
     width = min(1900, max(900, 9 * max((len(l) for l in lines), default=80) + 80))
@@ -71,20 +51,21 @@ pre{{margin:0;padding:14px 18px;color:#d4d4d4;font-size:14.5px;line-height:22px;
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as t:
         t.write(page)
     try:
-        shot("file:///" + t.name.replace("\\", "/"), out, width, height, 1000)
+        shot(t.name, out, width, height)
     finally:
         os.unlink(t.name)
 
 
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    disponibles = sorted(f[:-4] for f in os.listdir(EVIDENCIAS) if f.endswith(".txt"))
+    elegido = next((n for n in disponibles if n == sys.argv[1]), None)
+    if elegido is None:
+        sys.exit("Evidencia no encontrada. Disponibles: " + ", ".join(disponibles))
+    titulo = sys.argv[2] if len(sys.argv) > 2 else elegido
+    term(os.path.join(CAPTURAS, elegido + ".png"), titulo, os.path.join(EVIDENCIAS, elegido + ".txt"))
+
+
 if __name__ == "__main__":
-    mode, out = sys.argv[1], sys.argv[2]
-    if mode == "term":
-        term(out, sys.argv[3], sys.argv[4])
-    elif mode == "url":
-        a = sys.argv[3:]
-        shot(a[0], out, int(a[1]) if len(a) > 1 else 1600, int(a[2]) if len(a) > 2 else 1000,
-             int(a[3]) if len(a) > 3 else 15000)
-    elif mode == "html":
-        a = sys.argv[3:]
-        p = os.path.abspath(a[0]).replace("\\", "/")
-        shot("file:///" + p, out, int(a[1]) if len(a) > 1 else 1400, int(a[2]) if len(a) > 2 else 900, 3000)
+    main()
