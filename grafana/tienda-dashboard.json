@@ -1,0 +1,315 @@
+{
+ "dashboard": {
+  "title": "Tienda Perritos - Producción",
+  "uid": "tienda-perritos",
+  "tags": [
+   "tienda",
+   "eft"
+  ],
+  "timezone": "browser",
+  "refresh": "10s",
+  "time": {
+   "from": "now-30m",
+   "to": "now"
+  },
+  "schemaVersion": 39,
+  "templating": {
+   "list": [
+    {
+     "name": "datasource",
+     "type": "datasource",
+     "query": "prometheus"
+    }
+   ]
+  },
+  "panels": [
+   {
+    "type": "timeseries",
+    "title": "Solicitudes por segundo (producción)",
+    "gridPos": {
+     "x": 0,
+     "y": 0,
+     "w": 12,
+     "h": 8
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum by (destination_workload) (rate(istio_requests_total{reporter=\"destination\",destination_workload_namespace=\"tienda-prod\"}[1m]))",
+      "legendFormat": "{{destination_workload}}",
+      "refId": "A"
+     }
+    ],
+    "id": 1
+   },
+   {
+    "type": "stat",
+    "title": "Tasa de éxito (sin 5xx)",
+    "gridPos": {
+     "x": 12,
+     "y": 0,
+     "w": 6,
+     "h": 8
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "percentunit"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum(rate(istio_requests_total{reporter=\"destination\",destination_workload_namespace=\"tienda-prod\",response_code!~\"5..\"}[1m])) / sum(rate(istio_requests_total{reporter=\"destination\",destination_workload_namespace=\"tienda-prod\"}[1m]))",
+      "legendFormat": "éxito",
+      "refId": "A"
+     }
+    ],
+    "id": 2
+   },
+   {
+    "type": "timeseries",
+    "title": "Errores 4xx / 5xx por segundo",
+    "gridPos": {
+     "x": 18,
+     "y": 0,
+     "w": 6,
+     "h": 8
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum(rate(istio_requests_total{reporter=\"destination\",destination_workload_namespace=\"tienda-prod\",response_code=~\"4..\"}[1m])) or vector(0)",
+      "legendFormat": "4xx",
+      "refId": "A"
+     },
+     {
+      "expr": "sum(rate(istio_requests_total{reporter=\"destination\",destination_workload_namespace=\"tienda-prod\",response_code=~\"5..\"}[1m])) or vector(0)",
+      "legendFormat": "5xx",
+      "refId": "B"
+     }
+    ],
+    "id": 3
+   },
+   {
+    "type": "timeseries",
+    "title": "Latencia p95 por servicio (Istio)",
+    "gridPos": {
+     "x": 0,
+     "y": 8,
+     "w": 12,
+     "h": 8
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ms"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, sum by (le,destination_workload) (rate(istio_request_duration_milliseconds_bucket{reporter=\"destination\",destination_workload_namespace=\"tienda-prod\"}[1m])))",
+      "legendFormat": "{{destination_workload}}",
+      "refId": "A"
+     }
+    ],
+    "id": 4
+   },
+   {
+    "type": "timeseries",
+    "title": "Latencia p95 de la aplicación por ruta",
+    "gridPos": {
+     "x": 12,
+     "y": 8,
+     "w": 12,
+     "h": 8
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, sum by (le,route) (rate(http_request_duration_seconds_bucket{namespace=\"tienda-prod\"}[2m])))",
+      "legendFormat": "{{route}}",
+      "refId": "A"
+     }
+    ],
+    "id": 5
+   },
+   {
+    "type": "stat",
+    "title": "Pedidos creados (últimos 5 min)",
+    "gridPos": {
+     "x": 0,
+     "y": 16,
+     "w": 6,
+     "h": 6
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum(increase(tienda_pedidos_creados_total{namespace=\"tienda-prod\"}[5m]))",
+      "legendFormat": "pedidos",
+      "refId": "A"
+     }
+    ],
+    "id": 6
+   },
+   {
+    "type": "stat",
+    "title": "Monto vendido (CLP, última hora)",
+    "gridPos": {
+     "x": 6,
+     "y": 16,
+     "w": 6,
+     "h": 6
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum(increase(tienda_ventas_monto_total{namespace=\"tienda-prod\"}[1h]))",
+      "legendFormat": "CLP",
+      "refId": "A"
+     }
+    ],
+    "id": 7
+   },
+   {
+    "type": "timeseries",
+    "title": "Pedidos rechazados por motivo",
+    "gridPos": {
+     "x": 12,
+     "y": 16,
+     "w": 12,
+     "h": 6
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum by (motivo) (increase(tienda_pedidos_rechazados_total{namespace=\"tienda-prod\"}[5m]))",
+      "legendFormat": "{{motivo}}",
+      "refId": "A"
+     }
+    ],
+    "id": 8
+   },
+   {
+    "type": "timeseries",
+    "title": "Réplicas listas por microservicio",
+    "gridPos": {
+     "x": 0,
+     "y": 22,
+     "w": 12,
+     "h": 6
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum by (destination_workload) (count by (destination_workload,pod) (rate(istio_requests_total{reporter=\"destination\",destination_workload_namespace=\"tienda-prod\"}[5m])))",
+      "legendFormat": "{{destination_workload}}",
+      "refId": "A"
+     }
+    ],
+    "id": 9
+   },
+   {
+    "type": "timeseries",
+    "title": "Memoria residente de los microservicios",
+    "gridPos": {
+     "x": 12,
+     "y": 22,
+     "w": 12,
+     "h": 6
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "fieldConfig": {
+     "defaults": {
+      "unit": "bytes"
+     },
+     "overrides": []
+    },
+    "targets": [
+     {
+      "expr": "sum by (pod) (process_resident_memory_bytes{namespace=\"tienda-prod\"})",
+      "legendFormat": "{{pod}}",
+      "refId": "A"
+     }
+    ],
+    "id": 10
+   }
+  ]
+ },
+ "overwrite": true,
+ "folderId": 0
+}

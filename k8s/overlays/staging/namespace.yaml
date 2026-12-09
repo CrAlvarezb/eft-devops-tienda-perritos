@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: tienda-staging
+  labels:
+    istio-injection: enabled          # inyección automática del sidecar Envoy
+    ambiente: staging
+    pod-security.kubernetes.io/warn: restricted

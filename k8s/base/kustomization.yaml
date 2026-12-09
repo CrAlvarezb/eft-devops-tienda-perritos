@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs: { part-of: tienda-perritos }
+    includeSelectors: false
+resources:
+  - mysql.yaml
+  - productos.yaml
+  - pedidos.yaml
+  - frontend.yaml
+  - istio.yaml
+configMapGenerator:
+  - name: mysql-init
+    files: [init.sql=../../db/init.sql]   # requiere --load-restrictor LoadRestrictionsNone
+# Las imágenes (tienda-productos, tienda-pedidos, tienda-frontend) las fija el pipeline en cada overlay
+# con 'kustomize edit set image' usando el SHA del commit.

@@ -1,0 +1,22 @@
+# Plantilla procesada por envsubst al iniciar (imagen nginx-unprivileged, puerto 8080).
+# En Kubernetes el enrutamiento /api/* lo hace el VirtualService de Istio; este proxy se usa con Docker Compose.
+server {
+    listen 8080;
+    server_name _;
+    charset utf-8;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Content-Security-Policy "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'" always;
+
+    location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
+
+    location /api/productos { proxy_pass ${PRODUCTOS_URL}; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
+    location /api/pedidos   { proxy_pass ${PEDIDOS_URL};   proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
+
+    location / { try_files $uri $uri/ /index.html; }
+}
