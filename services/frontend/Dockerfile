@@ -1,5 +1,9 @@
 # Frontend estático servido por NGINX sin privilegios (usuario 101, puerto 8080)
-FROM nginxinc/nginx-unprivileged:1.28-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:mainline-alpine AS runtime
+
+# Parches de seguridad del sistema base (Trivy corta el pipeline con CVE HIGH/CRITICAL corregibles)
+USER root
+RUN apk upgrade --no-cache
 
 ENV PRODUCTOS_URL=http://productos:3001 \
     PEDIDOS_URL=http://pedidos:3002 \
