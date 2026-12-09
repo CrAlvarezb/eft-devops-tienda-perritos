@@ -9,8 +9,9 @@ ENV PRODUCTOS_URL=http://productos:3001 \
     PEDIDOS_URL=http://pedidos:3002 \
     NGINX_ENVSUBST_FILTER="_URL$"
 
-COPY --chown=101:101 nginx.conf.template /etc/nginx/templates/default.conf.template
-COPY --chown=101:101 public/ /usr/share/nginx/html/
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY public/ /usr/share/nginx/html/
+# Archivos copiados quedan de root (solo lectura para el usuario 101 que ejecuta NGINX)
 
 USER 101
 EXPOSE 8080

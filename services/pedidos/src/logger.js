@@ -22,7 +22,9 @@ function requestLogger(histogram) {
       const route = req.route ? req.baseUrl + req.route.path : "no-encontrada";
       if (route !== "/metrics") {
         histogram.labels(req.method, route, String(res.statusCode)).observe(seconds);
-        const level = res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info";
+        let level = "info";
+        if (res.statusCode >= 500) level = "error";
+        else if (res.statusCode >= 400) level = "warn";
         if (!(req.method === "GET" && route.endsWith("/health"))) {
           write(level, "http", { method: req.method, route, status: res.statusCode, ms: Math.round(seconds * 1000) });
         }

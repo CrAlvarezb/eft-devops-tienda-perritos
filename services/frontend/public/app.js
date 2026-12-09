@@ -150,8 +150,8 @@ async function eliminarProducto(id) {
 $("tbodyProductos").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-accion]");
   if (!btn) return;
-  if (btn.dataset.accion === "editar") editarProducto(btn.dataset.id);
-  else if (confirm("¿Eliminar este producto?")) eliminarProducto(btn.dataset.id);
+  if (btn.dataset.accion === "editar") editarProducto(btn.dataset.id).catch(console.error);
+  else if (confirm("¿Eliminar este producto?")) eliminarProducto(btn.dataset.id).catch(console.error);
 });
 $("btnCargar").addEventListener("click", cargarProductos);
 $("btnGuardar").addEventListener("click", guardarProducto);
@@ -163,5 +163,5 @@ $("buscar").addEventListener("input", () => {
 $("btnTema").addEventListener("click", () => aplicarTema(!document.body.classList.contains("dark")));
 
 aplicarTema(localStorage.getItem("tienda-perritos-tema") === "dark");
-cargarProductos();
-cargarVersiones();
+cargarProductos().catch(console.error);
+cargarVersiones().catch(console.error);

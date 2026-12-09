@@ -47,9 +47,9 @@
     if (!res.ok) return mostrar(data.message || "No se pudo crear el pedido.", "error");
     mostrar(`Pedido #${data.id} confirmado por ${clp(data.total)}.`, "ok");
     el("btnCargar").click();
-    cargarPedidos();
+    await cargarPedidos();
   }
 
-  el("btnPedido").addEventListener("click", crearPedido);
-  cargarPedidos();
+  el("btnPedido").addEventListener("click", () => { crearPedido().catch(console.error); });
+  cargarPedidos().catch(console.error);
 })();

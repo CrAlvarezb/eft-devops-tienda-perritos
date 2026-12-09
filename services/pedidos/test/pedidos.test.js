@@ -101,3 +101,9 @@ test("el cliente HTTP llama al servicio de productos", async () => {
     assert.equal(JSON.parse(recibidas[1].data).cantidad, 2);
   } finally { await new Promise((r) => upstream.close(r)); }
 });
+
+test("el cliente HTTP rechaza identificadores que no son numéricos", async () => {
+  const c = productosClient("http://127.0.0.1:1");
+  await assert.rejects(() => c.obtener("../admin"), TypeError);
+  await assert.rejects(() => c.descontar("1/../../x", 1), TypeError);
+});
