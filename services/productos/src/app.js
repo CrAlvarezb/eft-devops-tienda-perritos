@@ -2,7 +2,7 @@
 const express = require("express");
 const client = require("prom-client");
 const { logger } = require("./logger");
-const { instrumentar, endpointSalud, fail } = require("./plataforma");
+const { instrumentar, endpointSalud, fail, manejarErrores } = require("./plataforma");
 
 const MAX_PRECIO = 99999999.99;
 const MAX_STOCK = 2147483647;
@@ -151,6 +151,7 @@ function createApp(pool, { register = new client.Registry(), version = "dev" } =
   });
 
   app.use((_req, res) => res.status(404).json({ message: "Ruta no encontrada." }));
+  manejarErrores(app);
   return app;
 }
 

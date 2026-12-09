@@ -107,3 +107,12 @@ test("el cliente HTTP rechaza identificadores que no son numéricos", async () =
   await assert.rejects(() => c.obtener("../admin"), TypeError);
   await assert.rejects(() => c.descontar("1/../../x", 1), TypeError);
 });
+
+test("hotfix: JSON malformado responde 400 en JSON", async () => {
+  const app = serve(okPool(), productosStub(200));
+  try {
+    const r = await fetch(app.base + "/api/pedidos", { method: "POST", headers: { "content-type": "application/json" }, body: "{malo" });
+    assert.equal(r.status, 400);
+    assert.equal((await r.json()).message, "JSON inválido en el cuerpo de la solicitud.");
+  } finally { await app.close(); }
+});
