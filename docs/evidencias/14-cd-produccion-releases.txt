@@ -1,0 +1,29 @@
+$ curl -X POST http://<elb>/api/productos -d "{malo"   # después del hotfix #10
+{"message":"JSON inválido en el cuerpo de la solicitud."}  -> HTTP 400
+
+$ gh release list
+v1.0.26 - producción	Latest	v1.0.26	2026-12-09T23:52:25Z
+v1.0.23 - producción		v1.0.23	2026-12-09T23:43:26Z
+
+$ gh run list -w CI-CD -b main
+completed	success	chore: back-merge del hotfix #10 y la liberación v1.0 a develop	CI-CD	main	pull_request	48433401349	6m47s	2026-12-09T23:4
+completed	success	Merge pull request #10 from CrAlvarezb/hotfix/respuesta-json-malformado	CI-CD	main	push	48433287153	8m10s	2026-12-09T23:44
+completed	success	CI-CD	CI-CD	main	workflow_dispatch	48428121053	31m16s	2026-12-09T23:12:15Z
+completed	failure	Merge pull request #7 from CrAlvarezb/develop	CI-CD	main	push	48427387066	2m41s	2026-12-09T23:07:51Z
+
+$ kubectl -n tienda-prod rollout history deploy/productos
+deployment.apps/productos 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+3         despliegue verificado con scripts/ci/desplegar.sh commit 5470e055f4f99a0f6f0d5a98037e84c1610e3071
+4         despliegue verificado con scripts/ci/desplegar.sh commit 5470e055f4f99a0f6f0d5a98037e84c1610e3071
+5         GitHub Actions run 48428121053 commit cedb051a83d735340b73ef57160a677b20f794cd
+6         GitHub Actions run 48433287153 commit 42a6eb191e40b5401192c5cb8e2305acbadcc5a7
+
+$ kubectl -n tienda-prod get deploy -o custom-columns=NOMBRE:.metadata.name,IMAGEN:.spec.template.spec.containers[0].image
+NOMBRE      IMAGEN
+frontend    168930222387.dkr.ecr.us-east-1.amazonaws.com/tienda-frontend:42a6eb191e40b5401192c5cb8e2305acbadcc5a7
+mysql       mysql:8.4
+pedidos     168930222387.dkr.ecr.us-east-1.amazonaws.com/tienda-pedidos:42a6eb191e40b5401192c5cb8e2305acbadcc5a7
+productos   168930222387.dkr.ecr.us-east-1.amazonaws.com/tienda-productos:42a6eb191e40b5401192c5cb8e2305acbadcc5a7
