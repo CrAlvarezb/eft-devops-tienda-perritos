@@ -243,14 +243,14 @@ Se usó un asistente de IA como apoyo para revisar configuraciones, interpretar 
 
 ## 14. Conclusiones del equipo
 
-> _Pendiente: redactar por los integrantes._
+La integración continua y el despliegue continuo de CI/CD permite transformar el desarrollo manual en un proceso repetible, auditado y seguro. A lo largo del proyecto se comprobó que establecer controles automatizados desde la creación de ramas y pull requests evita que errores de código, malas configuraciones de infraestructura o vulnerabilidades lleguen a producción. Asimismo, la combinación de Kubernetes con Istio y herramientas de observabilidad facilitó la operación de los microservicios bajo un enfoque Zero Trust, asegurando disponibilidad mediante autoescalado y la capacidad de respuesta rápida ante fallos, tales como quedó demostrado durante la resolución y el despliegue del hotfix en producción.
 
 ## 15. Reflexiones individuales
 
 **Cristian Alvarez B.**
 
-> _Pendiente._
+El desarrollo de este proyecto me permitió comprender en la práctica cómo se conectan todas las etapas de un ciclo de DevOps real, desde la gestión ordenada de las ramas en Git Flow hasta el despliegue automatizado en AWS EKS, enfrentar los bloqueos reales del pipeline como las vulnerabilidades detectadas por Trivy o los hallazgos de calidad y seguridad de SonarQube y CodeQL. Demostró que la seguridad debe integrarse desde el inicio del desarrollo y no como una revisión final. Además, trabajar con las restricciones propias de AWS Academy exigió buscar soluciones prácticas para gestionar credenciales temporales y mantener una trazabilidad completa de cada versión desplegada.
 
 **Cristian Caceres G.**
 
-> _Pendiente._
+Implementar esta solución reforzó la importancia del trabajo colaborativo, estructurado y de la automatización en la entrega del software, el uso de revisión obligatoria, prueba automatizada en distintos niveles y entornos separados de staging y producción aportó confianza al momento de liberar cambios y corregir incidentes sin afectar la disponibilidad del servicio. Por otro lado, configurar la observabilidad con métricas de pipeline y de la aplicación permitió visualizar el impacto real de cada despliegue, entendiendo que operar un sistema en la nube requiere monitoreo constante para tomar decisiones informadas.
